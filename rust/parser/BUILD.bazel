@@ -22,7 +22,7 @@ rust_library(
     deps = [
         "//3rdparty/crates:pest",
     ],
-    edition = "2021",
+    edition = "2024",
     proc_macro_deps = [
         "//3rdparty/crates:pest_derive",
     ],

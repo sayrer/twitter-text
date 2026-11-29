@@ -15,7 +15,7 @@ rust_binary(
     proc_macro_deps = [
         "//3rdparty/crates:serde_derive",
     ],
-    edition = "2021",
+    edition = "2024",
 )
 
 sh_binary(
@@ -61,7 +61,7 @@ rust_binary(
     deps = [
         "//rust/twitter-text:twitter_text_rlib",
     ],
-    edition = "2021",
+    edition = "2024",
 )
 
 # Gungraun benchmark using Valgrind-based instrumentation
@@ -74,5 +74,5 @@ rust_binary(
         "//rust/config:twitter_text_config",
         "//3rdparty/crates:gungraun",
     ],
-    edition = "2021",
+    edition = "2024",
 )

@@ -24,7 +24,7 @@ rust_library(
         "//3rdparty/crates:serde_json",
         "//3rdparty/crates:libc",
     ],
-    edition = "2021",
+    edition = "2024",
 )
 
 # Static library version for linking with native code
@@ -46,7 +46,7 @@ rust_static_library(
         "//3rdparty/crates:serde_json",
         "//3rdparty/crates:libc",
     ],
-    edition = "2021",
+    edition = "2024",
 )
 
 # Export individual header files for use in other packages
@@ -73,7 +73,7 @@ rust_shared_library(
         "//3rdparty/crates:serde_json",
         "//3rdparty/crates:libc",
     ],
-    edition = "2021",
+    edition = "2024",
     # rustc links this dylib itself rather than going through the cc toolchain's
     # cpp_link_dynamic_library action, so it never picks up apple_support's
     # `set_install_name` feature. apple_support >= 2.6.0 dropped the

@@ -80,6 +80,7 @@ rust_library(
         "@rules_rust//rust/platform:powerpc-unknown-linux-gnu": [],
         "@rules_rust//rust/platform:riscv32imac-unknown-none-elf": [],
         "@rules_rust//rust/platform:riscv32imc-unknown-none-elf": [],
+        "@rules_rust//rust/platform:riscv64gc-unknown-fuchsia": [],
         "@rules_rust//rust/platform:riscv64gc-unknown-linux-gnu": [],
         "@rules_rust//rust/platform:riscv64gc-unknown-none-elf": [],
         "@rules_rust//rust/platform:s390x-unknown-linux-gnu": [],
@@ -112,7 +113,7 @@ rust_library(
     }),
     version = "0.14.0",
     deps = [
-        "@twitter_text__siphasher-1.0.1//:siphasher",
-        "@twitter_text__unicase-2.8.1//:unicase",
+        "@twitter_text__siphasher-1.0.4//:siphasher",
+        "@twitter_text__unicase-2.10.0//:unicase",
     ],
 )

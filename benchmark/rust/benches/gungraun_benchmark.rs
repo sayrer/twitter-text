@@ -11,10 +11,10 @@
 
 use gungraun::{library_benchmark, library_benchmark_group, main};
 use std::hint::black_box;
+use twitter_text::ParserBackend;
 use twitter_text::autolinker::Autolinker;
 use twitter_text::extractor::Extractor;
 use twitter_text::validator::Validator;
-use twitter_text::ParserBackend;
 use twitter_text_config::Configuration;
 
 // Sample texts for benchmarking - representative of real tweet content

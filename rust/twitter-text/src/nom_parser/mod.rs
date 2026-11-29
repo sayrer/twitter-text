@@ -403,11 +403,11 @@ pub fn parse_hashtags_only(input: &str) -> Vec<NomEntity<'_>> {
         if pos > 0 {
             // Get the previous character
             let before = &input[..pos];
-            if let Some(prev_char) = before.chars().last() {
-                if !hashtag::valid_hashtag_predecessor(prev_char) {
-                    pos += 1;
-                    continue;
-                }
+            if let Some(prev_char) = before.chars().last()
+                && !hashtag::valid_hashtag_predecessor(prev_char)
+            {
+                pos += 1;
+                continue;
             }
 
             // Check if this # is part of a URL fragment (e.g., http://example.com/#hash)
@@ -524,32 +524,32 @@ pub fn parse_urls_only(input: &str, include_without_protocol: bool) -> Vec<NomEn
             }
 
             // Check predecessor - URLs shouldn't be preceded by @, #, $
-            if let Some(pc) = prev_char {
-                if pc == '@' || pc == '#' || pc == '$' || pc == '\u{ff20}' || pc == '\u{ff03}' {
-                    prev_char = Some(b as char);
-                    pos += 1;
-                    continue;
-                }
+            if let Some(pc) = prev_char
+                && (pc == '@' || pc == '#' || pc == '$' || pc == '\u{ff20}' || pc == '\u{ff03}')
+            {
+                prev_char = Some(b as char);
+                pos += 1;
+                continue;
             }
 
             let remaining = &input[pos..];
 
             // Try protocol URL (http:// or https://)
-            if b == b'h' || b == b'H' {
-                if let Ok((_, (matched, host_start, host_end))) = url::parse_url(remaining) {
-                    let consumed = matched.len();
-                    entities.push(NomEntity::new_url(
-                        NomEntityType::Url,
-                        matched,
-                        pos,
-                        pos + consumed,
-                        pos + host_start,
-                        pos + host_end,
-                    ));
-                    prev_char = last_char(matched);
-                    pos += consumed;
-                    continue;
-                }
+            if (b == b'h' || b == b'H')
+                && let Ok((_, (matched, host_start, host_end))) = url::parse_url(remaining)
+            {
+                let consumed = matched.len();
+                entities.push(NomEntity::new_url(
+                    NomEntityType::Url,
+                    matched,
+                    pos,
+                    pos + consumed,
+                    pos + host_start,
+                    pos + host_end,
+                ));
+                prev_char = last_char(matched);
+                pos += consumed;
+                continue;
             }
 
             // Try URL without protocol if enabled
@@ -570,29 +570,28 @@ pub fn parse_urls_only(input: &str, include_without_protocol: bool) -> Vec<NomEn
                         false
                     };
 
-                    if !in_url_context {
-                        if let Ok((after, (matched, host_start, host_end))) =
+                    if !in_url_context
+                        && let Ok((after, (matched, host_start, host_end))) =
                             url::parse_url_without_protocol(remaining)
+                    {
+                        // Don't extract if followed by @ (email address)
+                        // Also don't extract if followed by -something@ or +something@ (email with hyphen/plus in local part)
+                        if !after.starts_with('@')
+                            && !after.starts_with('\u{ff20}')
+                            && !looks_like_email_continuation(after)
                         {
-                            // Don't extract if followed by @ (email address)
-                            // Also don't extract if followed by -something@ or +something@ (email with hyphen/plus in local part)
-                            if !after.starts_with('@')
-                                && !after.starts_with('\u{ff20}')
-                                && !looks_like_email_continuation(after)
-                            {
-                                let consumed = matched.len();
-                                entities.push(NomEntity::new_url(
-                                    NomEntityType::UrlWithoutProtocol,
-                                    matched,
-                                    pos,
-                                    pos + consumed,
-                                    pos + host_start,
-                                    pos + host_end,
-                                ));
-                                prev_char = last_char(matched);
-                                pos += consumed;
-                                continue;
-                            }
+                            let consumed = matched.len();
+                            entities.push(NomEntity::new_url(
+                                NomEntityType::UrlWithoutProtocol,
+                                matched,
+                                pos,
+                                pos + consumed,
+                                pos + host_start,
+                                pos + host_end,
+                            ));
+                            prev_char = last_char(matched);
+                            pos += consumed;
+                            continue;
                         }
                     }
                 }
@@ -815,20 +814,20 @@ fn try_parse_entity<'a>(
             // character, '=', or '/', and there is no RT exception. When the text has
             // federated-mention shape but that lookbehind fails, nothing is extracted
             // here, as in Mastodon.
-            if first_char == '@' {
-                if let Ok((_, matched)) = mention::parse_federated_mention(input) {
-                    if prev_char.is_some_and(mention::invalid_federated_predecessor) {
-                        return None;
-                    }
-                    let consumed = matched.len();
-                    let entity = NomEntity::new(
-                        NomEntityType::FederatedMention,
-                        matched,
-                        offset,
-                        offset + consumed,
-                    );
-                    return Some((entity, consumed));
+            if first_char == '@'
+                && let Ok((_, matched)) = mention::parse_federated_mention(input)
+            {
+                if prev_char.is_some_and(mention::invalid_federated_predecessor) {
+                    return None;
                 }
+                let consumed = matched.len();
+                let entity = NomEntity::new(
+                    NomEntityType::FederatedMention,
+                    matched,
+                    offset,
+                    offset + consumed,
+                );
+                return Some((entity, consumed));
             }
 
             // Check for invalid prefix - mentions shouldn't be preceded by alphanumeric, @, or certain punctuation
@@ -867,15 +866,14 @@ fn try_parse_entity<'a>(
                     }
                     mention::MentionType::List(slug_start) => {
                         // Check for invalid suffix (@ or latin_accent or :// or -)
-                        if let Some(next_char) = remaining.chars().next() {
-                            if next_char == '@'
+                        if let Some(next_char) = remaining.chars().next()
+                            && (next_char == '@'
                                 || next_char == '\u{ff20}'
                                 || next_char == '-'
                                 || url::is_latin_accent(next_char)
-                                || remaining.starts_with("://")
-                            {
-                                return None;
-                            }
+                                || remaining.starts_with("://"))
+                        {
+                            return None;
                         }
                         let consumed = matched.len();
                         let entity = NomEntity::new_list(
@@ -888,15 +886,14 @@ fn try_parse_entity<'a>(
                     }
                     mention::MentionType::Username => {
                         // Check for invalid suffix (@ or latin_accent or :// or -)
-                        if let Some(next_char) = remaining.chars().next() {
-                            if next_char == '@'
+                        if let Some(next_char) = remaining.chars().next()
+                            && (next_char == '@'
                                 || next_char == '\u{ff20}'
                                 || next_char == '-'
                                 || url::is_latin_accent(next_char)
-                                || remaining.starts_with("://")
-                            {
-                                return None;
-                            }
+                                || remaining.starts_with("://"))
+                        {
+                            return None;
                         }
                         let consumed = matched.len();
                         let entity = NomEntity::new(
@@ -914,10 +911,10 @@ fn try_parse_entity<'a>(
         // # or fullwidth #
         '#' | '\u{ff03}' => {
             // Check for invalid predecessor - hashtags shouldn't be preceded by & or letter/mark
-            if let Some(pc) = prev_char {
-                if !hashtag::valid_hashtag_predecessor(pc) {
-                    return None;
-                }
+            if let Some(pc) = prev_char
+                && !hashtag::valid_hashtag_predecessor(pc)
+            {
+                return None;
             }
 
             // Check for invalid hashtag: # followed by URL protocol
@@ -941,10 +938,10 @@ fn try_parse_entity<'a>(
         // $
         '$' => {
             // Cashtags must be preceded by space or start of input
-            if let Some(pc) = prev_char {
-                if !common::is_space(pc) {
-                    return None;
-                }
+            if let Some(pc) = prev_char
+                && !common::is_space(pc)
+            {
+                return None;
             }
 
             if let Ok((_, matched)) = cashtag::parse_cashtag(input) {
@@ -964,10 +961,10 @@ fn try_parse_entity<'a>(
         // URL with protocol (http:// or https://)
         'h' | 'H' => {
             // URLs must NOT be preceded by @, #, or $ (they would be mentions/hashtags/cashtags)
-            if let Some(pc) = prev_char {
-                if pc == '@' || pc == '#' || pc == '$' || pc == '\u{ff20}' || pc == '\u{ff03}' {
-                    return None;
-                }
+            if let Some(pc) = prev_char
+                && (pc == '@' || pc == '#' || pc == '$' || pc == '\u{ff20}' || pc == '\u{ff03}')
+            {
+                return None;
             }
 
             if let Ok((_, (matched, host_start, host_end))) = url::parse_url(input) {
@@ -987,10 +984,10 @@ fn try_parse_entity<'a>(
         // Potential URL without protocol (starts with alphanumeric)
         c if c.is_ascii_alphanumeric() || url::is_latin_accent(c) => {
             // URLs must NOT be preceded by @, #, or $ (they would be mentions/hashtags/cashtags)
-            if let Some(pc) = prev_char {
-                if pc == '@' || pc == '#' || pc == '$' || pc == '\u{ff20}' || pc == '\u{ff03}' {
-                    return None;
-                }
+            if let Some(pc) = prev_char
+                && (pc == '@' || pc == '#' || pc == '$' || pc == '\u{ff20}' || pc == '\u{ff03}')
+            {
+                return None;
             }
 
             // Don't extract UWP if we're inside a failed protocol URL context
@@ -1031,10 +1028,10 @@ fn try_parse_entity<'a>(
                 // If there's "://" followed by anything (like "http://-foo"), skip this
                 // Use memchr to find ':' then check for "//" - faster than contains()
                 let since_bytes = since_delim.as_bytes();
-                if let Some(colon_pos) = memchr::memchr(b':', since_bytes) {
-                    if since_bytes.get(colon_pos + 1..colon_pos + 3) == Some(b"//") {
-                        return None;
-                    }
+                if let Some(colon_pos) = memchr::memchr(b':', since_bytes)
+                    && since_bytes.get(colon_pos + 1..colon_pos + 3) == Some(b"//")
+                {
+                    return None;
                 }
             }
 
@@ -1068,29 +1065,28 @@ fn try_parse_entity<'a>(
                 }
                 found
             };
-            if has_dot {
-                if let Ok((remaining, (matched, host_start, host_end))) =
+            if has_dot
+                && let Ok((remaining, (matched, host_start, host_end))) =
                     url::parse_url_without_protocol(input)
+            {
+                // Don't extract UWP if followed by @ (it's an email address)
+                // Also don't extract if followed by -something@ or +something@ (email with hyphen/plus in local part)
+                if remaining.starts_with('@')
+                    || remaining.starts_with('\u{ff20}')
+                    || looks_like_email_continuation(remaining)
                 {
-                    // Don't extract UWP if followed by @ (it's an email address)
-                    // Also don't extract if followed by -something@ or +something@ (email with hyphen/plus in local part)
-                    if remaining.starts_with('@')
-                        || remaining.starts_with('\u{ff20}')
-                        || looks_like_email_continuation(remaining)
-                    {
-                        return None;
-                    }
-                    let consumed = matched.len();
-                    let entity = NomEntity::new_url(
-                        NomEntityType::UrlWithoutProtocol,
-                        matched,
-                        offset,
-                        offset + consumed,
-                        offset + host_start,
-                        offset + host_end,
-                    );
-                    return Some((entity, consumed));
+                    return None;
                 }
+                let consumed = matched.len();
+                let entity = NomEntity::new_url(
+                    NomEntityType::UrlWithoutProtocol,
+                    matched,
+                    offset,
+                    offset + consumed,
+                    offset + host_start,
+                    offset + host_end,
+                );
+                return Some((entity, consumed));
             }
         }
 

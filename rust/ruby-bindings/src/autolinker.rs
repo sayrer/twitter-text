@@ -1,10 +1,10 @@
 use std::cell::{Cell, RefCell};
 use twitter_text::autolinker::{
     AddAttributeModifier as RustAddAttributeModifier, Autolinker as RustAutolinker,
-    ReplaceClassModifier as RustReplaceClassModifier, DEFAULT_CASHTAG_CLASS,
-    DEFAULT_CASHTAG_URL_BASE, DEFAULT_HASHTAG_CLASS, DEFAULT_HASHTAG_URL_BASE,
-    DEFAULT_INVISIBLE_TAG_ATTRS, DEFAULT_LIST_CLASS, DEFAULT_LIST_URL_BASE, DEFAULT_USERNAME_CLASS,
-    DEFAULT_USERNAME_URL_BASE,
+    DEFAULT_CASHTAG_CLASS, DEFAULT_CASHTAG_URL_BASE, DEFAULT_HASHTAG_CLASS,
+    DEFAULT_HASHTAG_URL_BASE, DEFAULT_INVISIBLE_TAG_ATTRS, DEFAULT_LIST_CLASS,
+    DEFAULT_LIST_URL_BASE, DEFAULT_USERNAME_CLASS, DEFAULT_USERNAME_URL_BASE,
+    ReplaceClassModifier as RustReplaceClassModifier,
 };
 use twitter_text::entity;
 
@@ -323,7 +323,7 @@ impl ReplaceClassModifier {
  * Link Text Modifiers
  * ========================================================================= */
 
-use magnus::{block::Proc, TryConvert, Value};
+use magnus::{TryConvert, Value, block::Proc};
 
 #[derive(Clone)]
 #[magnus::wrap(class = "Twittertext::LinkTextModifier", free_immediately, size)]

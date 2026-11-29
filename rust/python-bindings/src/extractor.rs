@@ -237,7 +237,9 @@ impl ValidatingExtractor {
     fn extract_mentioned_screennames_with_indices(&self, py: Python, text: &str) -> ExtractResult {
         let config = self.config.borrow(py);
         let mut extractor = RustValidatingExtractor::new(config.inner());
-        extractor.set_extract_url_without_protocol(self.extract_url_without_protocol.load(Ordering::Relaxed));
+        extractor.set_extract_url_without_protocol(
+            self.extract_url_without_protocol.load(Ordering::Relaxed),
+        );
         let input = extractor.prep_input(text);
         let result = extractor.extract_mentioned_screennames_with_indices(&input);
         result.into()
@@ -246,7 +248,9 @@ impl ValidatingExtractor {
     fn extract_mentions_or_lists_with_indices(&self, py: Python, text: &str) -> ExtractResult {
         let config = self.config.borrow(py);
         let mut extractor = RustValidatingExtractor::new(config.inner());
-        extractor.set_extract_url_without_protocol(self.extract_url_without_protocol.load(Ordering::Relaxed));
+        extractor.set_extract_url_without_protocol(
+            self.extract_url_without_protocol.load(Ordering::Relaxed),
+        );
         let input = extractor.prep_input(text);
         let result = extractor.extract_mentions_or_lists_with_indices(&input);
         result.into()
@@ -255,7 +259,9 @@ impl ValidatingExtractor {
     fn extract_reply_screenname(&self, py: Python, text: &str) -> MentionResult {
         let config = self.config.borrow(py);
         let mut extractor = RustValidatingExtractor::new(config.inner());
-        extractor.set_extract_url_without_protocol(self.extract_url_without_protocol.load(Ordering::Relaxed));
+        extractor.set_extract_url_without_protocol(
+            self.extract_url_without_protocol.load(Ordering::Relaxed),
+        );
         let input = extractor.prep_input(text);
         let result = extractor.extract_reply_username(&input);
         result.into()
@@ -264,7 +270,9 @@ impl ValidatingExtractor {
     fn extract_urls_with_indices(&self, py: Python, text: &str) -> ExtractResult {
         let config = self.config.borrow(py);
         let mut extractor = RustValidatingExtractor::new(config.inner());
-        extractor.set_extract_url_without_protocol(self.extract_url_without_protocol.load(Ordering::Relaxed));
+        extractor.set_extract_url_without_protocol(
+            self.extract_url_without_protocol.load(Ordering::Relaxed),
+        );
         let input = extractor.prep_input(text);
         let result = extractor.extract_urls_with_indices(&input);
         result.into()
@@ -273,7 +281,9 @@ impl ValidatingExtractor {
     fn extract_hashtags_with_indices(&self, py: Python, text: &str) -> ExtractResult {
         let config = self.config.borrow(py);
         let mut extractor = RustValidatingExtractor::new(config.inner());
-        extractor.set_extract_url_without_protocol(self.extract_url_without_protocol.load(Ordering::Relaxed));
+        extractor.set_extract_url_without_protocol(
+            self.extract_url_without_protocol.load(Ordering::Relaxed),
+        );
         let input = extractor.prep_input(text);
         let result = extractor.extract_hashtags_with_indices(&input);
         result.into()
@@ -282,7 +292,9 @@ impl ValidatingExtractor {
     fn extract_cashtags_with_indices(&self, py: Python, text: &str) -> ExtractResult {
         let config = self.config.borrow(py);
         let mut extractor = RustValidatingExtractor::new(config.inner());
-        extractor.set_extract_url_without_protocol(self.extract_url_without_protocol.load(Ordering::Relaxed));
+        extractor.set_extract_url_without_protocol(
+            self.extract_url_without_protocol.load(Ordering::Relaxed),
+        );
         let input = extractor.prep_input(text);
         let result = extractor.extract_cashtags_with_indices(&input);
         result.into()
@@ -291,7 +303,9 @@ impl ValidatingExtractor {
     fn extract_federated_mentions(&self, py: Python, text: &str) -> Vec<String> {
         let config = self.config.borrow(py);
         let mut extractor = RustValidatingExtractor::new(config.inner());
-        extractor.set_extract_url_without_protocol(self.extract_url_without_protocol.load(Ordering::Relaxed));
+        extractor.set_extract_url_without_protocol(
+            self.extract_url_without_protocol.load(Ordering::Relaxed),
+        );
         let input = extractor.prep_input(text);
         extractor.extract_federated_mentions(&input)
     }
@@ -299,7 +313,9 @@ impl ValidatingExtractor {
     fn extract_federated_mentions_with_indices(&self, py: Python, text: &str) -> ExtractResult {
         let config = self.config.borrow(py);
         let mut extractor = RustValidatingExtractor::new(config.inner());
-        extractor.set_extract_url_without_protocol(self.extract_url_without_protocol.load(Ordering::Relaxed));
+        extractor.set_extract_url_without_protocol(
+            self.extract_url_without_protocol.load(Ordering::Relaxed),
+        );
         let input = extractor.prep_input(text);
         let result = extractor.extract_federated_mentions_with_indices(&input);
         result.into()
@@ -308,7 +324,9 @@ impl ValidatingExtractor {
     fn extract_entities_with_indices_federated(&self, py: Python, text: &str) -> ExtractResult {
         let config = self.config.borrow(py);
         let mut extractor = RustValidatingExtractor::new(config.inner());
-        extractor.set_extract_url_without_protocol(self.extract_url_without_protocol.load(Ordering::Relaxed));
+        extractor.set_extract_url_without_protocol(
+            self.extract_url_without_protocol.load(Ordering::Relaxed),
+        );
         let input = extractor.prep_input(text);
         let result = extractor.extract_entities_with_indices_federated(&input);
         result.into()

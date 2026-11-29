@@ -23,7 +23,7 @@ rust_proc_macro(
         allow_empty = True,
     ),
     aliases = {
-        "@twitter_text__unicase-2.8.1//:unicase": "unicase_",
+        "@twitter_text__unicase-2.10.0//:unicase": "unicase_",
     },
     compile_data = glob(
         include = ["**"],
@@ -83,6 +83,7 @@ rust_proc_macro(
         "@rules_rust//rust/platform:powerpc-unknown-linux-gnu": [],
         "@rules_rust//rust/platform:riscv32imac-unknown-none-elf": [],
         "@rules_rust//rust/platform:riscv32imc-unknown-none-elf": [],
+        "@rules_rust//rust/platform:riscv64gc-unknown-fuchsia": [],
         "@rules_rust//rust/platform:riscv64gc-unknown-linux-gnu": [],
         "@rules_rust//rust/platform:riscv64gc-unknown-none-elf": [],
         "@rules_rust//rust/platform:s390x-unknown-linux-gnu": [],
@@ -117,9 +118,9 @@ rust_proc_macro(
     deps = [
         "@twitter_text__phf_generator-0.14.0//:phf_generator",
         "@twitter_text__phf_shared-0.14.0//:phf_shared",
-        "@twitter_text__proc-macro2-1.0.103//:proc_macro2",
-        "@twitter_text__quote-1.0.42//:quote",
-        "@twitter_text__syn-2.0.111//:syn",
-        "@twitter_text__unicase-2.8.1//:unicase",
+        "@twitter_text__proc-macro2-1.0.107//:proc_macro2",
+        "@twitter_text__quote-1.0.47//:quote",
+        "@twitter_text__syn-2.0.119//:syn",
+        "@twitter_text__unicase-2.10.0//:unicase",
     ],
 )

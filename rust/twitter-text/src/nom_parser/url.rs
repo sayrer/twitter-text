@@ -224,11 +224,11 @@ fn domain_segment_unicode(input: &str) -> IResult<&str, &str> {
     while let Some(c) = chars.next() {
         if c == '-' || c == '_' {
             // Must be followed by domain_char
-            if let Some(next) = chars.next() {
-                if is_domain_char(next) {
-                    end_pos += c.len_utf8() + next.len_utf8();
-                    continue;
-                }
+            if let Some(next) = chars.next()
+                && is_domain_char(next)
+            {
+                end_pos += c.len_utf8() + next.len_utf8();
+                continue;
             }
             break;
         } else if is_domain_char(c) {
@@ -249,11 +249,11 @@ fn domain_segment_continue_unicode(input: &str, start_pos: usize) -> IResult<&st
     while let Some(c) = chars.next() {
         if c == '-' || c == '_' {
             // Must be followed by domain_char
-            if let Some(next) = chars.next() {
-                if is_domain_char(next) {
-                    end_pos += c.len_utf8() + next.len_utf8();
-                    continue;
-                }
+            if let Some(next) = chars.next()
+                && is_domain_char(next)
+            {
+                end_pos += c.len_utf8() + next.len_utf8();
+                continue;
             }
             break;
         } else if is_domain_char(c) {
@@ -356,11 +356,11 @@ fn uwp_domain_segment_unicode(input: &str) -> IResult<&str, &str> {
 
     while let Some(c) = chars.next() {
         if c == '-' || c == '_' {
-            if let Some(next) = chars.next() {
-                if is_uwp_domain_char(next) {
-                    end_pos += c.len_utf8() + next.len_utf8();
-                    continue;
-                }
+            if let Some(next) = chars.next()
+                && is_uwp_domain_char(next)
+            {
+                end_pos += c.len_utf8() + next.len_utf8();
+                continue;
             }
             break;
         } else if is_uwp_domain_char(c) {
@@ -380,11 +380,11 @@ fn uwp_domain_segment_continue_unicode(input: &str, start_pos: usize) -> IResult
 
     while let Some(c) = chars.next() {
         if c == '-' || c == '_' {
-            if let Some(next) = chars.next() {
-                if is_uwp_domain_char(next) {
-                    end_pos += c.len_utf8() + next.len_utf8();
-                    continue;
-                }
+            if let Some(next) = chars.next()
+                && is_uwp_domain_char(next)
+            {
+                end_pos += c.len_utf8() + next.len_utf8();
+                continue;
             }
             break;
         } else if is_uwp_domain_char(c) {
@@ -424,22 +424,22 @@ fn domain(input: &str) -> IResult<&str, (&str, &str)> {
             if domain_segment(after_dot).is_err() {
                 // No valid segment after dot - treat current segment as TLD
                 // Check for invalid TLD suffix (hyphen, alphanumeric, or @)
-                if let Some(first_char) = after_segment.chars().next() {
-                    if is_invalid_tld_suffix(first_char) {
-                        return Err(nom::Err::Error(nom::error::Error::new(
-                            input,
-                            nom::error::ErrorKind::Verify,
-                        )));
-                    }
+                if let Some(first_char) = after_segment.chars().next()
+                    && is_invalid_tld_suffix(first_char)
+                {
+                    return Err(nom::Err::Error(nom::error::Error::new(
+                        input,
+                        nom::error::ErrorKind::Verify,
+                    )));
                 }
                 // The previous segment (before current) is the domain segment - check for underscores
-                if let Some(prev) = prev_segment {
-                    if prev.contains('_') {
-                        return Err(nom::Err::Error(nom::error::Error::new(
-                            input,
-                            nom::error::ErrorKind::Verify,
-                        )));
-                    }
+                if let Some(prev) = prev_segment
+                    && prev.contains('_')
+                {
+                    return Err(nom::Err::Error(nom::error::Error::new(
+                        input,
+                        nom::error::ErrorKind::Verify,
+                    )));
                 }
                 let consumed = start.len() - after_segment.len();
                 let domain_str = &start[..consumed];
@@ -450,13 +450,13 @@ fn domain(input: &str) -> IResult<&str, (&str, &str)> {
         } else {
             // No more dots - this segment should be the TLD
             // Check for invalid TLD suffix (hyphen, alphanumeric, or @)
-            if let Some(first_char) = after_segment.chars().next() {
-                if is_invalid_tld_suffix(first_char) {
-                    return Err(nom::Err::Error(nom::error::Error::new(
-                        input,
-                        nom::error::ErrorKind::Verify,
-                    )));
-                }
+            if let Some(first_char) = after_segment.chars().next()
+                && is_invalid_tld_suffix(first_char)
+            {
+                return Err(nom::Err::Error(nom::error::Error::new(
+                    input,
+                    nom::error::ErrorKind::Verify,
+                )));
             }
 
             // Check if segment contains a hyphen - if so, the part before the hyphen
@@ -475,13 +475,13 @@ fn domain(input: &str) -> IResult<&str, (&str, &str)> {
             }
 
             // The previous segment is the domain segment - check for underscores
-            if let Some(prev) = prev_segment {
-                if prev.contains('_') {
-                    return Err(nom::Err::Error(nom::error::Error::new(
-                        input,
-                        nom::error::ErrorKind::Verify,
-                    )));
-                }
+            if let Some(prev) = prev_segment
+                && prev.contains('_')
+            {
+                return Err(nom::Err::Error(nom::error::Error::new(
+                    input,
+                    nom::error::ErrorKind::Verify,
+                )));
             }
             let consumed = start.len() - after_segment.len();
             let domain_str = &start[..consumed];
@@ -577,13 +577,13 @@ fn normal_url(input: &str) -> IResult<&str, (&str, usize, usize)> {
 
     // Check for invalid TLD suffix (hyphen after TLD indicates hyphenated TLD, which is invalid)
     // This handles cases like "http://domain.com-that-you-should-have-put-a-space-after"
-    if let Some(first_char) = remaining.chars().next() {
-        if is_invalid_tld_suffix(first_char) {
-            return Err(nom::Err::Error(nom::error::Error::new(
-                input,
-                nom::error::ErrorKind::Verify,
-            )));
-        }
+    if let Some(first_char) = remaining.chars().next()
+        && is_invalid_tld_suffix(first_char)
+    {
+        return Err(nom::Err::Error(nom::error::Error::new(
+            input,
+            nom::error::ErrorKind::Verify,
+        )));
     }
 
     // Optional port
@@ -1197,13 +1197,13 @@ fn uwp_domain_and_tld(input: &str) -> IResult<&str, (&str, &str)> {
                 } else {
                     // No more dots - this segment is the TLD
                     // Check for invalid TLD suffix (alphanumeric or @)
-                    if let Some(next_char) = after_segment.chars().next() {
-                        if is_invalid_tld_suffix(next_char) {
-                            return Err(nom::Err::Error(nom::error::Error::new(
-                                input,
-                                nom::error::ErrorKind::Verify,
-                            )));
-                        }
+                    if let Some(next_char) = after_segment.chars().next()
+                        && is_invalid_tld_suffix(next_char)
+                    {
+                        return Err(nom::Err::Error(nom::error::Error::new(
+                            input,
+                            nom::error::ErrorKind::Verify,
+                        )));
                     }
 
                     let consumed = start.len() - after_segment.len();
@@ -1226,13 +1226,13 @@ fn uwp_domain_and_tld(input: &str) -> IResult<&str, (&str, &str)> {
                 // This handles cases like "twitter.みんなです" where みんな is the TLD
                 if let Ok((after_unicode, _)) = unicode_tld_segment(remaining) {
                     // Check for invalid TLD suffix (alphanumeric or @)
-                    if let Some(next_char) = after_unicode.chars().next() {
-                        if is_invalid_tld_suffix(next_char) {
-                            return Err(nom::Err::Error(nom::error::Error::new(
-                                input,
-                                nom::error::ErrorKind::Verify,
-                            )));
-                        }
+                    if let Some(next_char) = after_unicode.chars().next()
+                        && is_invalid_tld_suffix(next_char)
+                    {
+                        return Err(nom::Err::Error(nom::error::Error::new(
+                            input,
+                            nom::error::ErrorKind::Verify,
+                        )));
                     }
 
                     let consumed = start.len() - after_unicode.len();

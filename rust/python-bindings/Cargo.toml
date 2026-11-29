@@ -5,7 +5,7 @@ authors = ["Robert Sayre <sayrer@gmail.com>"]
 description = "Python bindings for twitter-text using PyO3"
 license = "Apache-2.0"
 repository = "https://github.com/sayrer/twitter-text"
-edition = "2021"
+edition = "2024"
 
 [lib]
 name = "twitter_text"

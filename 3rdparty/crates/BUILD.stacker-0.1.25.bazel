@@ -80,6 +80,7 @@ rust_library(
         "@rules_rust//rust/platform:powerpc-unknown-linux-gnu": [],
         "@rules_rust//rust/platform:riscv32imac-unknown-none-elf": [],
         "@rules_rust//rust/platform:riscv32imc-unknown-none-elf": [],
+        "@rules_rust//rust/platform:riscv64gc-unknown-fuchsia": [],
         "@rules_rust//rust/platform:riscv64gc-unknown-linux-gnu": [],
         "@rules_rust//rust/platform:riscv64gc-unknown-none-elf": [],
         "@rules_rust//rust/platform:s390x-unknown-linux-gnu": [],
@@ -113,9 +114,9 @@ rust_library(
     version = "0.1.25",
     deps = [
         ":build_script_build",
-        "@twitter_text__cfg-if-1.0.4//:cfg_if",
-        "@twitter_text__libc-0.2.190//:libc",
-        "@twitter_text__psm-0.1.24//:psm",
+        "@twitter_text__cfg-if-1.0.5//:cfg_if",
+        "@twitter_text__libc-0.2.191//:libc",
+        "@twitter_text__psm-0.1.32//:psm",
     ] + select({
         "@rules_rust//rust/platform:aarch64-pc-windows-msvc": [
             "@twitter_text__windows-sys-0.61.2//:windows_sys",  # cfg(all(windows, not(target_arch = "arm64ec")))
@@ -185,7 +186,7 @@ cargo_build_script(
     version = "0.1.25",
     visibility = ["//visibility:private"],
     deps = [
-        "@twitter_text__cc-1.2.48//:cc",
+        "@twitter_text__cc-1.12.0//:cc",
     ],
 )
 

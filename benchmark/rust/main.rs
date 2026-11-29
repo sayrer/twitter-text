@@ -14,9 +14,9 @@ use serde_derive::Deserialize;
 use std::env;
 use std::fs;
 use std::time::Instant;
+use twitter_text::ParserBackend;
 use twitter_text::autolinker::Autolinker;
 use twitter_text::extractor::{Extract, Extractor, ValidatingExtractor};
-use twitter_text::ParserBackend;
 use twitter_text_config::Configuration;
 
 const ITERATIONS: u32 = 1000;

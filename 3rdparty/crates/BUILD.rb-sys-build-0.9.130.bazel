@@ -81,6 +81,7 @@ rust_library(
         "@rules_rust//rust/platform:powerpc-unknown-linux-gnu": [],
         "@rules_rust//rust/platform:riscv32imac-unknown-none-elf": [],
         "@rules_rust//rust/platform:riscv32imc-unknown-none-elf": [],
+        "@rules_rust//rust/platform:riscv64gc-unknown-fuchsia": [],
         "@rules_rust//rust/platform:riscv64gc-unknown-linux-gnu": [],
         "@rules_rust//rust/platform:riscv64gc-unknown-none-elf": [],
         "@rules_rust//rust/platform:s390x-unknown-linux-gnu": [],
@@ -115,10 +116,10 @@ rust_library(
     deps = [
         "@twitter_text__bindgen-0.72.1//:bindgen",
         "@twitter_text__lazy_static-1.5.1//:lazy_static",
-        "@twitter_text__proc-macro2-1.0.103//:proc_macro2",
-        "@twitter_text__quote-1.0.42//:quote",
-        "@twitter_text__regex-1.12.2//:regex",
-        "@twitter_text__shell-words-1.1.0//:shell_words",
-        "@twitter_text__syn-2.0.111//:syn",
+        "@twitter_text__proc-macro2-1.0.107//:proc_macro2",
+        "@twitter_text__quote-1.0.47//:quote",
+        "@twitter_text__regex-1.13.2//:regex",
+        "@twitter_text__shell-words-1.1.1//:shell_words",
+        "@twitter_text__syn-2.0.119//:syn",
     ],
 )

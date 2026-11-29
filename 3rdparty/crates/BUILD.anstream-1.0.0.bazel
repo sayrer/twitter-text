@@ -81,6 +81,7 @@ rust_library(
         "@rules_rust//rust/platform:powerpc-unknown-linux-gnu": [],
         "@rules_rust//rust/platform:riscv32imac-unknown-none-elf": [],
         "@rules_rust//rust/platform:riscv32imc-unknown-none-elf": [],
+        "@rules_rust//rust/platform:riscv64gc-unknown-fuchsia": [],
         "@rules_rust//rust/platform:riscv64gc-unknown-linux-gnu": [],
         "@rules_rust//rust/platform:riscv64gc-unknown-none-elf": [],
         "@rules_rust//rust/platform:s390x-unknown-linux-gnu": [],
@@ -116,7 +117,7 @@ rust_library(
         "@twitter_text__anstyle-1.0.14//:anstyle",
         "@twitter_text__anstyle-parse-1.0.0//:anstyle_parse",
         "@twitter_text__anstyle-query-1.1.5//:anstyle_query",
-        "@twitter_text__colorchoice-1.0.4//:colorchoice",
+        "@twitter_text__colorchoice-1.0.5//:colorchoice",
         "@twitter_text__is_terminal_polyfill-1.70.2//:is_terminal_polyfill",
         "@twitter_text__utf8parse-0.2.2//:utf8parse",
     ] + select({

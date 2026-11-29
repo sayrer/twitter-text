@@ -101,12 +101,12 @@ pub struct CMentionResult {
  * Basic Extractor API (no validation)
  * ========================================================================= */
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn twitter_text_extractor_new() -> *mut Extractor {
     Box::into_raw(Box::new(Extractor::new()))
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn twitter_text_extractor_free(extractor: *mut Extractor) {
     if !extractor.is_null() {
         unsafe {
@@ -115,7 +115,7 @@ pub extern "C" fn twitter_text_extractor_free(extractor: *mut Extractor) {
     }
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn twitter_text_extractor_set_extract_url_without_protocol(
     extractor: *mut Extractor,
     extract_url_without_protocol: bool,
@@ -127,7 +127,7 @@ pub extern "C" fn twitter_text_extractor_set_extract_url_without_protocol(
     }
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn twitter_text_extractor_get_extract_url_without_protocol(
     extractor: *mut Extractor,
 ) -> bool {
@@ -137,7 +137,7 @@ pub extern "C" fn twitter_text_extractor_get_extract_url_without_protocol(
     unsafe { (*extractor).get_extract_url_without_protocol() }
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn twitter_text_extractor_extract_urls(
     extractor: *mut Extractor,
     text: *const c_char,
@@ -157,7 +157,7 @@ pub extern "C" fn twitter_text_extractor_extract_urls(
             return CStringArray {
                 strings: std::ptr::null_mut(),
                 length: 0,
-            }
+            };
         }
     };
 
@@ -185,7 +185,7 @@ pub extern "C" fn twitter_text_extractor_extract_urls(
     }
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn twitter_text_extractor_extract_urls_with_indices(
     extractor: *mut Extractor,
     text: *const c_char,
@@ -205,7 +205,7 @@ pub extern "C" fn twitter_text_extractor_extract_urls_with_indices(
             return CEntityArray {
                 entities: std::ptr::null_mut(),
                 length: 0,
-            }
+            };
         }
     };
 
@@ -230,7 +230,7 @@ pub extern "C" fn twitter_text_extractor_extract_urls_with_indices(
     }
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn twitter_text_extractor_extract_hashtags(
     extractor: *mut Extractor,
     text: *const c_char,
@@ -250,7 +250,7 @@ pub extern "C" fn twitter_text_extractor_extract_hashtags(
             return CStringArray {
                 strings: std::ptr::null_mut(),
                 length: 0,
-            }
+            };
         }
     };
 
@@ -278,7 +278,7 @@ pub extern "C" fn twitter_text_extractor_extract_hashtags(
     }
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn twitter_text_extractor_extract_hashtags_with_indices(
     extractor: *mut Extractor,
     text: *const c_char,
@@ -298,7 +298,7 @@ pub extern "C" fn twitter_text_extractor_extract_hashtags_with_indices(
             return CEntityArray {
                 entities: std::ptr::null_mut(),
                 length: 0,
-            }
+            };
         }
     };
 
@@ -323,7 +323,7 @@ pub extern "C" fn twitter_text_extractor_extract_hashtags_with_indices(
     }
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn twitter_text_extractor_extract_cashtags(
     extractor: *mut Extractor,
     text: *const c_char,
@@ -343,7 +343,7 @@ pub extern "C" fn twitter_text_extractor_extract_cashtags(
             return CStringArray {
                 strings: std::ptr::null_mut(),
                 length: 0,
-            }
+            };
         }
     };
 
@@ -371,7 +371,7 @@ pub extern "C" fn twitter_text_extractor_extract_cashtags(
     }
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn twitter_text_extractor_extract_cashtags_with_indices(
     extractor: *mut Extractor,
     text: *const c_char,
@@ -391,7 +391,7 @@ pub extern "C" fn twitter_text_extractor_extract_cashtags_with_indices(
             return CEntityArray {
                 entities: std::ptr::null_mut(),
                 length: 0,
-            }
+            };
         }
     };
 
@@ -416,7 +416,7 @@ pub extern "C" fn twitter_text_extractor_extract_cashtags_with_indices(
     }
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn twitter_text_extractor_extract_mentioned_screennames(
     extractor: *mut Extractor,
     text: *const c_char,
@@ -436,7 +436,7 @@ pub extern "C" fn twitter_text_extractor_extract_mentioned_screennames(
             return CStringArray {
                 strings: std::ptr::null_mut(),
                 length: 0,
-            }
+            };
         }
     };
 
@@ -464,7 +464,7 @@ pub extern "C" fn twitter_text_extractor_extract_mentioned_screennames(
     }
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn twitter_text_extractor_extract_mentioned_screennames_with_indices(
     extractor: *mut Extractor,
     text: *const c_char,
@@ -484,7 +484,7 @@ pub extern "C" fn twitter_text_extractor_extract_mentioned_screennames_with_indi
             return CEntityArray {
                 entities: std::ptr::null_mut(),
                 length: 0,
-            }
+            };
         }
     };
 
@@ -509,7 +509,7 @@ pub extern "C" fn twitter_text_extractor_extract_mentioned_screennames_with_indi
     }
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn twitter_text_extractor_extract_mentions_or_lists_with_indices(
     extractor: *mut Extractor,
     text: *const c_char,
@@ -529,7 +529,7 @@ pub extern "C" fn twitter_text_extractor_extract_mentions_or_lists_with_indices(
             return CEntityArray {
                 entities: std::ptr::null_mut(),
                 length: 0,
-            }
+            };
         }
     };
 
@@ -554,7 +554,7 @@ pub extern "C" fn twitter_text_extractor_extract_mentions_or_lists_with_indices(
     }
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn twitter_text_extractor_extract_reply_username(
     extractor: *mut Extractor,
     text: *const c_char,
@@ -579,7 +579,7 @@ pub extern "C" fn twitter_text_extractor_extract_reply_username(
     }
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn twitter_text_extractor_extract_federated_mentions(
     extractor: *mut Extractor,
     text: *const c_char,
@@ -599,7 +599,7 @@ pub extern "C" fn twitter_text_extractor_extract_federated_mentions(
             return CStringArray {
                 strings: std::ptr::null_mut(),
                 length: 0,
-            }
+            };
         }
     };
 
@@ -627,7 +627,7 @@ pub extern "C" fn twitter_text_extractor_extract_federated_mentions(
     }
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn twitter_text_extractor_extract_federated_mentions_with_indices(
     extractor: *mut Extractor,
     text: *const c_char,
@@ -647,7 +647,7 @@ pub extern "C" fn twitter_text_extractor_extract_federated_mentions_with_indices
             return CEntityArray {
                 entities: std::ptr::null_mut(),
                 length: 0,
-            }
+            };
         }
     };
 
@@ -672,7 +672,7 @@ pub extern "C" fn twitter_text_extractor_extract_federated_mentions_with_indices
     }
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn twitter_text_extractor_extract_entities_with_indices(
     extractor: *mut Extractor,
     text: *const c_char,
@@ -692,7 +692,7 @@ pub extern "C" fn twitter_text_extractor_extract_entities_with_indices(
             return CEntityArray {
                 entities: std::ptr::null_mut(),
                 length: 0,
-            }
+            };
         }
     };
 
@@ -717,7 +717,7 @@ pub extern "C" fn twitter_text_extractor_extract_entities_with_indices(
     }
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn twitter_text_extractor_extract_entities_with_indices_federated(
     extractor: *mut Extractor,
     text: *const c_char,
@@ -737,7 +737,7 @@ pub extern "C" fn twitter_text_extractor_extract_entities_with_indices_federated
             return CEntityArray {
                 entities: std::ptr::null_mut(),
                 length: 0,
-            }
+            };
         }
     };
 
@@ -766,7 +766,7 @@ pub extern "C" fn twitter_text_extractor_extract_entities_with_indices_federated
  * Free functions for complex types
  * ========================================================================= */
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn twitter_text_entity_free(entity: *mut CEntity) {
     if !entity.is_null() {
         unsafe {
@@ -787,7 +787,7 @@ pub extern "C" fn twitter_text_entity_free(entity: *mut CEntity) {
     }
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn twitter_text_entity_array_free(array: CEntityArray) {
     if !array.entities.is_null() && array.length > 0 {
         unsafe {
@@ -810,7 +810,7 @@ pub extern "C" fn twitter_text_entity_array_free(array: CEntityArray) {
     }
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn twitter_text_string_array_free(array: CStringArray) {
     if !array.strings.is_null() && array.length > 0 {
         unsafe {
@@ -824,12 +824,12 @@ pub extern "C" fn twitter_text_string_array_free(array: CStringArray) {
     }
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn twitter_text_extract_result_free(result: CExtractResult) {
     twitter_text_entity_array_free(result.entities);
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn twitter_text_mention_result_free(result: CMentionResult) {
     if !result.mention.is_null() {
         twitter_text_entity_free(result.mention);
@@ -842,7 +842,7 @@ pub extern "C" fn twitter_text_mention_result_free(result: CMentionResult) {
 
 use twitter_text::extractor::{Extract, ValidatingExtractor};
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn twitter_text_validating_extractor_new(
     config: *mut Configuration,
 ) -> *mut ValidatingExtractor<'static> {
@@ -855,7 +855,7 @@ pub extern "C" fn twitter_text_validating_extractor_new(
     Box::into_raw(Box::new(ValidatingExtractor::new(config_ref)))
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn twitter_text_validating_extractor_free(extractor: *mut ValidatingExtractor) {
     if !extractor.is_null() {
         unsafe {
@@ -864,7 +864,7 @@ pub extern "C" fn twitter_text_validating_extractor_free(extractor: *mut Validat
     }
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn twitter_text_validating_extractor_set_extract_url_without_protocol(
     extractor: *mut ValidatingExtractor,
     extract_url_without_protocol: bool,
@@ -876,7 +876,7 @@ pub extern "C" fn twitter_text_validating_extractor_set_extract_url_without_prot
     }
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn twitter_text_validating_extractor_get_extract_url_without_protocol(
     extractor: *mut ValidatingExtractor,
 ) -> bool {
@@ -886,7 +886,7 @@ pub extern "C" fn twitter_text_validating_extractor_get_extract_url_without_prot
     unsafe { (*extractor).get_extract_url_without_protocol() }
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn twitter_text_validating_extractor_prep_input(
     extractor: *mut ValidatingExtractor,
     text: *const c_char,
@@ -906,7 +906,7 @@ pub extern "C" fn twitter_text_validating_extractor_prep_input(
     CString::new(normalized).unwrap_or_default().into_raw()
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn twitter_text_validating_extractor_extract_urls_with_indices(
     extractor: *mut ValidatingExtractor,
     text: *const c_char,
@@ -932,7 +932,7 @@ pub extern "C" fn twitter_text_validating_extractor_extract_urls_with_indices(
                     entities: std::ptr::null_mut(),
                     length: 0,
                 },
-            }
+            };
         }
     };
 
@@ -960,7 +960,7 @@ pub extern "C" fn twitter_text_validating_extractor_extract_urls_with_indices(
     }
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn twitter_text_validating_extractor_extract_hashtags_with_indices(
     extractor: *mut ValidatingExtractor,
     text: *const c_char,
@@ -986,7 +986,7 @@ pub extern "C" fn twitter_text_validating_extractor_extract_hashtags_with_indice
                     entities: std::ptr::null_mut(),
                     length: 0,
                 },
-            }
+            };
         }
     };
 
@@ -1014,7 +1014,7 @@ pub extern "C" fn twitter_text_validating_extractor_extract_hashtags_with_indice
     }
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn twitter_text_validating_extractor_extract_cashtags_with_indices(
     extractor: *mut ValidatingExtractor,
     text: *const c_char,
@@ -1040,7 +1040,7 @@ pub extern "C" fn twitter_text_validating_extractor_extract_cashtags_with_indice
                     entities: std::ptr::null_mut(),
                     length: 0,
                 },
-            }
+            };
         }
     };
 
@@ -1068,7 +1068,7 @@ pub extern "C" fn twitter_text_validating_extractor_extract_cashtags_with_indice
     }
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn twitter_text_validating_extractor_extract_mentioned_screennames_with_indices(
     extractor: *mut ValidatingExtractor,
     text: *const c_char,
@@ -1094,7 +1094,7 @@ pub extern "C" fn twitter_text_validating_extractor_extract_mentioned_screenname
                     entities: std::ptr::null_mut(),
                     length: 0,
                 },
-            }
+            };
         }
     };
 
@@ -1122,7 +1122,7 @@ pub extern "C" fn twitter_text_validating_extractor_extract_mentioned_screenname
     }
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn twitter_text_validating_extractor_extract_entities_with_indices(
     extractor: *mut ValidatingExtractor,
     text: *const c_char,
@@ -1148,7 +1148,7 @@ pub extern "C" fn twitter_text_validating_extractor_extract_entities_with_indice
                     entities: std::ptr::null_mut(),
                     length: 0,
                 },
-            }
+            };
         }
     };
 
@@ -1176,7 +1176,7 @@ pub extern "C" fn twitter_text_validating_extractor_extract_entities_with_indice
     }
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn twitter_text_validating_extractor_extract_reply_username(
     extractor: *mut ValidatingExtractor,
     text: *const c_char,
@@ -1196,7 +1196,7 @@ pub extern "C" fn twitter_text_validating_extractor_extract_reply_username(
             return CMentionResult {
                 parse_results: twitter_text::TwitterTextParseResults::empty().into(),
                 mention: std::ptr::null_mut(),
-            }
+            };
         }
     };
 
@@ -1216,7 +1216,7 @@ pub extern "C" fn twitter_text_validating_extractor_extract_reply_username(
     }
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn twitter_text_validating_extractor_extract_federated_mentions(
     extractor: *mut ValidatingExtractor,
     text: *const c_char,
@@ -1236,7 +1236,7 @@ pub extern "C" fn twitter_text_validating_extractor_extract_federated_mentions(
             return CStringArray {
                 strings: std::ptr::null_mut(),
                 length: 0,
-            }
+            };
         }
     };
 
@@ -1264,7 +1264,7 @@ pub extern "C" fn twitter_text_validating_extractor_extract_federated_mentions(
     }
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn twitter_text_validating_extractor_extract_federated_mentions_with_indices(
     extractor: *mut ValidatingExtractor,
     text: *const c_char,
@@ -1290,7 +1290,7 @@ pub extern "C" fn twitter_text_validating_extractor_extract_federated_mentions_w
                     entities: std::ptr::null_mut(),
                     length: 0,
                 },
-            }
+            };
         }
     };
 
@@ -1318,7 +1318,7 @@ pub extern "C" fn twitter_text_validating_extractor_extract_federated_mentions_w
     }
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn twitter_text_validating_extractor_extract_entities_with_indices_federated(
     extractor: *mut ValidatingExtractor,
     text: *const c_char,
@@ -1344,7 +1344,7 @@ pub extern "C" fn twitter_text_validating_extractor_extract_entities_with_indice
                     entities: std::ptr::null_mut(),
                     length: 0,
                 },
-            }
+            };
         }
     };
 

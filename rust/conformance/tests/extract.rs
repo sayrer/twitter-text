@@ -3,9 +3,9 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 
 use serde_derive::{Deserialize, Serialize};
+use twitter_text::ParserBackend;
 use twitter_text::extractor::Extract;
 use twitter_text::extractor::Extractor;
-use twitter_text::ParserBackend;
 
 /// Returns all ParserBackend variants for testing all backends.
 fn all_parser_backends() -> [ParserBackend; 3] {

@@ -2,10 +2,10 @@ use pyo3::prelude::*;
 use std::sync::Arc;
 use twitter_text::autolinker::{
     AddAttributeModifier as RustAddAttributeModifier, Autolinker as RustAutolinker,
-    ReplaceClassModifier as RustReplaceClassModifier, DEFAULT_CASHTAG_CLASS,
-    DEFAULT_CASHTAG_URL_BASE, DEFAULT_HASHTAG_CLASS, DEFAULT_HASHTAG_URL_BASE,
-    DEFAULT_INVISIBLE_TAG_ATTRS, DEFAULT_LIST_CLASS, DEFAULT_LIST_URL_BASE, DEFAULT_USERNAME_CLASS,
-    DEFAULT_USERNAME_URL_BASE,
+    DEFAULT_CASHTAG_CLASS, DEFAULT_CASHTAG_URL_BASE, DEFAULT_HASHTAG_CLASS,
+    DEFAULT_HASHTAG_URL_BASE, DEFAULT_INVISIBLE_TAG_ATTRS, DEFAULT_LIST_CLASS,
+    DEFAULT_LIST_URL_BASE, DEFAULT_USERNAME_CLASS, DEFAULT_USERNAME_URL_BASE,
+    ReplaceClassModifier as RustReplaceClassModifier,
 };
 use twitter_text::entity;
 use twitter_text::extractor::{Extract, Extractor};
@@ -443,7 +443,7 @@ impl Entity {
                 return Err(pyo3::exceptions::PyValueError::new_err(format!(
                     "Invalid entity type: {}",
                     entity_type
-                )))
+                )));
             }
         };
 
@@ -474,7 +474,7 @@ impl Entity {
                 return Err(pyo3::exceptions::PyValueError::new_err(format!(
                     "Invalid entity type: {}",
                     entity_type
-                )))
+                )));
             }
         };
         Ok(())

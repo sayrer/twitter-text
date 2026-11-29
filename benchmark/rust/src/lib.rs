@@ -1,9 +1,9 @@
 #[cfg(test)]
 mod tests {
+    use twitter_text::ParserBackend;
     use twitter_text::autolinker::Autolinker;
     use twitter_text::extractor::Extractor;
     use twitter_text::validator::Validator;
-    use twitter_text::ParserBackend;
     use twitter_text_config::Configuration;
 
     // Same texts used in the benchmark

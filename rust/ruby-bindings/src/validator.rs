@@ -1,5 +1,5 @@
 use std::cell::Cell;
-use twitter_text::validator::{Validator as RustValidator, MAX_TWEET_LENGTH};
+use twitter_text::validator::{MAX_TWEET_LENGTH, Validator as RustValidator};
 
 #[magnus::wrap(class = "Twittertext::Validator", free_immediately, size)]
 pub struct Validator {

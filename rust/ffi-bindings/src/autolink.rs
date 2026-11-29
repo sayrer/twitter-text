@@ -33,12 +33,12 @@ impl From<TwitterTextEntityType> for entity::Type {
  * Basic Autolinker API
  * ========================================================================= */
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn twitter_text_autolinker_new(no_follow: bool) -> *mut Autolinker<'static> {
     Box::into_raw(Box::new(Autolinker::new(no_follow)))
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn twitter_text_autolinker_free(autolinker: *mut Autolinker) {
     if !autolinker.is_null() {
         unsafe {
@@ -47,7 +47,7 @@ pub extern "C" fn twitter_text_autolinker_free(autolinker: *mut Autolinker) {
     }
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn twitter_text_autolinker_autolink(
     autolinker: *mut Autolinker,
     text: *const c_char,
@@ -67,7 +67,7 @@ pub extern "C" fn twitter_text_autolinker_autolink(
     CString::new(result).unwrap_or_default().into_raw()
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn twitter_text_autolinker_autolink_hashtags(
     autolinker: *mut Autolinker,
     text: *const c_char,
@@ -87,7 +87,7 @@ pub extern "C" fn twitter_text_autolinker_autolink_hashtags(
     CString::new(result).unwrap_or_default().into_raw()
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn twitter_text_string_free(str: *mut c_char) {
     if !str.is_null() {
         unsafe {
@@ -100,7 +100,7 @@ pub extern "C" fn twitter_text_string_free(str: *mut c_char) {
  * Configuration setters
  * ========================================================================= */
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn twitter_text_autolinker_set_url_class(
     autolinker: *mut Autolinker<'static>,
     url_class: *const c_char,
@@ -117,7 +117,7 @@ pub extern "C" fn twitter_text_autolinker_set_url_class(
     }
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn twitter_text_autolinker_set_url_target(
     autolinker: *mut Autolinker<'static>,
     url_target: *const c_char,
@@ -134,7 +134,7 @@ pub extern "C" fn twitter_text_autolinker_set_url_target(
     }
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn twitter_text_autolinker_set_symbol_tag(
     autolinker: *mut Autolinker<'static>,
     symbol_tag: *const c_char,
@@ -151,7 +151,7 @@ pub extern "C" fn twitter_text_autolinker_set_symbol_tag(
     }
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn twitter_text_autolinker_set_text_with_symbol_tag(
     autolinker: *mut Autolinker<'static>,
     text_with_symbol_tag: *const c_char,
@@ -168,7 +168,7 @@ pub extern "C" fn twitter_text_autolinker_set_text_with_symbol_tag(
     }
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn twitter_text_autolinker_set_list_class(
     autolinker: *mut Autolinker<'static>,
     list_class: *const c_char,
@@ -185,7 +185,7 @@ pub extern "C" fn twitter_text_autolinker_set_list_class(
     }
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn twitter_text_autolinker_set_username_class(
     autolinker: *mut Autolinker<'static>,
     username_class: *const c_char,
@@ -202,7 +202,7 @@ pub extern "C" fn twitter_text_autolinker_set_username_class(
     }
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn twitter_text_autolinker_set_hashtag_class(
     autolinker: *mut Autolinker<'static>,
     hashtag_class: *const c_char,
@@ -219,7 +219,7 @@ pub extern "C" fn twitter_text_autolinker_set_hashtag_class(
     }
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn twitter_text_autolinker_set_cashtag_class(
     autolinker: *mut Autolinker<'static>,
     cashtag_class: *const c_char,
@@ -236,7 +236,7 @@ pub extern "C" fn twitter_text_autolinker_set_cashtag_class(
     }
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn twitter_text_autolinker_set_username_url_base(
     autolinker: *mut Autolinker<'static>,
     username_url_base: *const c_char,
@@ -253,7 +253,7 @@ pub extern "C" fn twitter_text_autolinker_set_username_url_base(
     }
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn twitter_text_autolinker_set_list_url_base(
     autolinker: *mut Autolinker<'static>,
     list_url_base: *const c_char,
@@ -270,7 +270,7 @@ pub extern "C" fn twitter_text_autolinker_set_list_url_base(
     }
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn twitter_text_autolinker_set_hashtag_url_base(
     autolinker: *mut Autolinker<'static>,
     hashtag_url_base: *const c_char,
@@ -287,7 +287,7 @@ pub extern "C" fn twitter_text_autolinker_set_hashtag_url_base(
     }
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn twitter_text_autolinker_set_cashtag_url_base(
     autolinker: *mut Autolinker<'static>,
     cashtag_url_base: *const c_char,
@@ -304,7 +304,7 @@ pub extern "C" fn twitter_text_autolinker_set_cashtag_url_base(
     }
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn twitter_text_autolinker_set_invisible_tag_attrs(
     autolinker: *mut Autolinker<'static>,
     invisible_tag_attrs: *const c_char,
@@ -321,7 +321,7 @@ pub extern "C" fn twitter_text_autolinker_set_invisible_tag_attrs(
     }
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn twitter_text_autolinker_set_username_include_symbol(
     autolinker: *mut Autolinker,
     username_include_symbol: bool,
@@ -333,7 +333,7 @@ pub extern "C" fn twitter_text_autolinker_set_username_include_symbol(
     }
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn twitter_text_autolinker_set_no_follow(
     autolinker: *mut Autolinker,
     no_follow: bool,
@@ -352,7 +352,7 @@ pub extern "C" fn twitter_text_autolinker_set_no_follow(
 // Basic autolinking functions are re-exported from ffi-bindings at the top of this file
 // Only the specialized functions that are not in ffi-bindings are defined here:
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn twitter_text_autolinker_autolink_usernames_and_lists(
     autolinker: *mut Autolinker,
     text: *const c_char,
@@ -372,7 +372,7 @@ pub extern "C" fn twitter_text_autolinker_autolink_usernames_and_lists(
     CString::new(result).unwrap_or_default().into_raw()
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn twitter_text_autolinker_autolink_urls(
     autolinker: *mut Autolinker,
     text: *const c_char,
@@ -392,7 +392,7 @@ pub extern "C" fn twitter_text_autolinker_autolink_urls(
     CString::new(result).unwrap_or_default().into_raw()
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn twitter_text_autolinker_autolink_cashtags(
     autolinker: *mut Autolinker,
     text: *const c_char,
@@ -416,38 +416,38 @@ pub extern "C" fn twitter_text_autolinker_autolink_cashtags(
  * Default constants
  * ========================================================================= */
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub static TWITTER_TEXT_DEFAULT_LIST_CLASS: &str = twitter_text::autolinker::DEFAULT_LIST_CLASS;
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub static TWITTER_TEXT_DEFAULT_USERNAME_CLASS: &str =
     twitter_text::autolinker::DEFAULT_USERNAME_CLASS;
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub static TWITTER_TEXT_DEFAULT_HASHTAG_CLASS: &str =
     twitter_text::autolinker::DEFAULT_HASHTAG_CLASS;
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub static TWITTER_TEXT_DEFAULT_CASHTAG_CLASS: &str =
     twitter_text::autolinker::DEFAULT_CASHTAG_CLASS;
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub static TWITTER_TEXT_DEFAULT_USERNAME_URL_BASE: &str =
     twitter_text::autolinker::DEFAULT_USERNAME_URL_BASE;
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub static TWITTER_TEXT_DEFAULT_LIST_URL_BASE: &str =
     twitter_text::autolinker::DEFAULT_LIST_URL_BASE;
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub static TWITTER_TEXT_DEFAULT_HASHTAG_URL_BASE: &str =
     twitter_text::autolinker::DEFAULT_HASHTAG_URL_BASE;
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub static TWITTER_TEXT_DEFAULT_CASHTAG_URL_BASE: &str =
     twitter_text::autolinker::DEFAULT_CASHTAG_URL_BASE;
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub static TWITTER_TEXT_DEFAULT_INVISIBLE_TAG_ATTRS: &str =
     twitter_text::autolinker::DEFAULT_INVISIBLE_TAG_ATTRS;
 
@@ -463,7 +463,7 @@ pub const TWITTER_TEXT_ENTITY_HASHTAG: i32 = TwitterTextEntityType::HASHTAG as i
 pub const TWITTER_TEXT_ENTITY_MENTION: i32 = TwitterTextEntityType::MENTION as i32;
 pub const TWITTER_TEXT_ENTITY_CASHTAG: i32 = TwitterTextEntityType::CASHTAG as i32;
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn twitter_text_add_attribute_modifier_new(
     entity_types: *const TwitterTextEntityType,
     entity_types_count: usize,
@@ -495,7 +495,7 @@ pub extern "C" fn twitter_text_add_attribute_modifier_new(
     }
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn twitter_text_add_attribute_modifier_free(modifier: *mut AddAttributeModifier) {
     if !modifier.is_null() {
         unsafe {
@@ -504,7 +504,7 @@ pub extern "C" fn twitter_text_add_attribute_modifier_free(modifier: *mut AddAtt
     }
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn twitter_text_replace_class_modifier_new(
     new_class: *const c_char,
 ) -> *mut ReplaceClassModifier {
@@ -522,7 +522,7 @@ pub extern "C" fn twitter_text_replace_class_modifier_new(
     Box::into_raw(Box::new(modifier))
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn twitter_text_replace_class_modifier_free(modifier: *mut ReplaceClassModifier) {
     if !modifier.is_null() {
         unsafe {
@@ -531,7 +531,7 @@ pub extern "C" fn twitter_text_replace_class_modifier_free(modifier: *mut Replac
     }
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn twitter_text_autolinker_set_add_attribute_modifier(
     autolinker: *mut Autolinker,
     modifier: *mut AddAttributeModifier,
@@ -549,7 +549,7 @@ pub extern "C" fn twitter_text_autolinker_set_add_attribute_modifier(
     }
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn twitter_text_autolinker_set_replace_class_modifier(
     autolinker: *mut Autolinker,
     modifier: *mut ReplaceClassModifier,
@@ -650,7 +650,7 @@ impl LinkTextModifier for CallbackLinkTextModifier {
     }
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn twitter_text_autolinker_set_link_text_modifier(
     autolinker: *mut Autolinker,
     callback: LinkTextModifierCallback,

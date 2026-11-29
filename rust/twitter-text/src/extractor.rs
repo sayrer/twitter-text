@@ -2,10 +2,10 @@
 // Licensed under the Apache License, Version 2.0
 // http://www.apache.org/licenses/LICENSE-2.0
 
+use crate::TwitterTextParseResults;
 use crate::entity::{Entity, Type};
 use crate::nom_parser::{self, NomEntity, NomEntityType};
 use crate::tlds::is_valid_tld_case_insensitive;
-use crate::TwitterTextParseResults;
 use idna::uts46::{AsciiDenyList, DnsLength, Hyphens, Uts46};
 use pest::Parser;
 use std::iter::Peekable;
@@ -17,7 +17,7 @@ use twitter_text_parser::twitter_text::TwitterTextParser;
 // Full Pest parser for ParserBackend::Pest mode
 use twitter_text_parser::twitter_text::full_pest::Rule as FullPestRule;
 use twitter_text_parser::twitter_text::full_pest::TwitterTextFullPestParser;
-use unicode_normalization::{is_nfc, UnicodeNormalization};
+use unicode_normalization::{UnicodeNormalization, is_nfc};
 
 /// Checks if an emoji string is valid using the emojis crate.
 fn is_valid_emoji(s: &str) -> bool {
@@ -2981,20 +2981,20 @@ mod debug_tests {
                 entity.entity_type, entity.value, entity.host_start, entity.host_end
             );
 
-            if entity.entity_type == NomEntityType::Url {
-                if let (Some(hs), Some(he)) = (entity.host_start, entity.host_end) {
-                    let host_in_value_start = hs - entity.start;
-                    let host_in_value_end = he - entity.start;
-                    if host_in_value_end <= entity.value.len() {
-                        let domain = &entity.value[host_in_value_start..host_in_value_end];
-                        eprintln!("Domain extracted: '{}'", domain);
+            if entity.entity_type == NomEntityType::Url
+                && let (Some(hs), Some(he)) = (entity.host_start, entity.host_end)
+            {
+                let host_in_value_start = hs - entity.start;
+                let host_in_value_end = he - entity.start;
+                if host_in_value_end <= entity.value.len() {
+                    let domain = &entity.value[host_in_value_start..host_in_value_end];
+                    eprintln!("Domain extracted: '{}'", domain);
 
-                        let boundary = find_valid_tld_boundary(domain, false);
-                        eprintln!("find_valid_tld_boundary result: {:?}", boundary);
+                    let boundary = find_valid_tld_boundary(domain, false);
+                    eprintln!("find_valid_tld_boundary result: {:?}", boundary);
 
-                        let trim_result = validate_url_nom(entity, false);
-                        eprintln!("validate_url_nom result: {:?}", trim_result);
-                    }
+                    let trim_result = validate_url_nom(entity, false);
+                    eprintln!("validate_url_nom result: {:?}", trim_result);
                 }
             }
         }

@@ -4,7 +4,7 @@ version = "0.3.2"
 authors = ["Robert Sayre <sayrer@gmail.com>"]
 description = "Ruby bindings for twitter-text using Magnus"
 license = "Apache-2.0"
-edition = "2021"
+edition = "2024"
 
 [lib]
 name = "twittertext"

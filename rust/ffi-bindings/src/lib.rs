@@ -25,7 +25,7 @@ pub use configuration::{TwitterTextParseResults, TwitterTextRange};
 /// Parse tweet text and return validation results
 ///
 /// This is the main entry point from twitter_text::parse()
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn twitter_text_parse(
     text: *const c_char,
     config: *const Configuration,
@@ -53,7 +53,7 @@ pub extern "C" fn twitter_text_parse(
                 is_valid: false,
                 display_text_range: TwitterTextRange { start: 0, end: 0 },
                 valid_text_range: TwitterTextRange { start: 0, end: 0 },
-            }
+            };
         }
     };
 

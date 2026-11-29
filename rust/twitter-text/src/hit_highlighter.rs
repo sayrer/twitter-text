@@ -2,8 +2,8 @@
 // Licensed under the Apache License, Version 2.0
 // http://www.apache.org/licenses/LICENSE-2.0
 
-use pest::iterators::Pairs;
 use pest::Parser;
+use pest::iterators::Pairs;
 use twitter_text_parser::highlighter::HighlightParser;
 use twitter_text_parser::highlighter::Rule;
 
@@ -59,12 +59,12 @@ impl HitHighlighter {
                 Rule::text => {
                     let span = pair.as_span();
                     for c in span.as_str().chars() {
-                        if let Some(hit) = hits.get(start) {
-                            if builder.count() == hit.0 {
-                                builder.append_open();
-                                tag_open = true;
-                                start += 1;
-                            }
+                        if let Some(hit) = hits.get(start)
+                            && builder.count() == hit.0
+                        {
+                            builder.append_open();
+                            tag_open = true;
+                            start += 1;
                         }
                         builder.append_char(c);
                         if tag_open && builder.count() == hits[start - 1].1 {

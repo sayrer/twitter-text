@@ -1,4 +1,4 @@
-use twitter_text::validator::{Validator as RustValidator, MAX_TWEET_LENGTH};
+use twitter_text::validator::{MAX_TWEET_LENGTH, Validator as RustValidator};
 use wasm_bindgen::prelude::*;
 
 #[wasm_bindgen]

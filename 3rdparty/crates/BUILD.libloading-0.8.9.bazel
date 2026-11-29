@@ -76,6 +76,7 @@ rust_library(
         "@rules_rust//rust/platform:powerpc-unknown-linux-gnu": [],
         "@rules_rust//rust/platform:riscv32imac-unknown-none-elf": [],
         "@rules_rust//rust/platform:riscv32imc-unknown-none-elf": [],
+        "@rules_rust//rust/platform:riscv64gc-unknown-fuchsia": [],
         "@rules_rust//rust/platform:riscv64gc-unknown-linux-gnu": [],
         "@rules_rust//rust/platform:riscv64gc-unknown-none-elf": [],
         "@rules_rust//rust/platform:s390x-unknown-linux-gnu": [],
@@ -109,115 +110,118 @@ rust_library(
     version = "0.8.9",
     deps = select({
         "@rules_rust//rust/platform:aarch64-apple-darwin": [
-            "@twitter_text__cfg-if-1.0.4//:cfg_if",  # cfg(unix)
+            "@twitter_text__cfg-if-1.0.5//:cfg_if",  # cfg(unix)
         ],
         "@rules_rust//rust/platform:aarch64-apple-ios": [
-            "@twitter_text__cfg-if-1.0.4//:cfg_if",  # cfg(unix)
+            "@twitter_text__cfg-if-1.0.5//:cfg_if",  # cfg(unix)
         ],
         "@rules_rust//rust/platform:aarch64-apple-ios-macabi": [
-            "@twitter_text__cfg-if-1.0.4//:cfg_if",  # cfg(unix)
+            "@twitter_text__cfg-if-1.0.5//:cfg_if",  # cfg(unix)
         ],
         "@rules_rust//rust/platform:aarch64-apple-ios-sim": [
-            "@twitter_text__cfg-if-1.0.4//:cfg_if",  # cfg(unix)
+            "@twitter_text__cfg-if-1.0.5//:cfg_if",  # cfg(unix)
         ],
         "@rules_rust//rust/platform:aarch64-linux-android": [
-            "@twitter_text__cfg-if-1.0.4//:cfg_if",  # cfg(unix)
+            "@twitter_text__cfg-if-1.0.5//:cfg_if",  # cfg(unix)
         ],
         "@rules_rust//rust/platform:aarch64-pc-windows-msvc": [
             "@twitter_text__windows-link-0.2.1//:windows_link",  # cfg(windows)
         ],
         "@rules_rust//rust/platform:aarch64-unknown-fuchsia": [
-            "@twitter_text__cfg-if-1.0.4//:cfg_if",  # cfg(unix)
+            "@twitter_text__cfg-if-1.0.5//:cfg_if",  # cfg(unix)
         ],
         "@rules_rust//rust/platform:aarch64-unknown-linux-gnu": [
-            "@twitter_text__cfg-if-1.0.4//:cfg_if",  # cfg(unix)
+            "@twitter_text__cfg-if-1.0.5//:cfg_if",  # cfg(unix)
         ],
         "@rules_rust//rust/platform:aarch64-unknown-nixos-gnu": [
-            "@twitter_text__cfg-if-1.0.4//:cfg_if",  # cfg(unix)
+            "@twitter_text__cfg-if-1.0.5//:cfg_if",  # cfg(unix)
         ],
         "@rules_rust//rust/platform:aarch64-unknown-nto-qnx710": [
-            "@twitter_text__cfg-if-1.0.4//:cfg_if",  # cfg(unix)
+            "@twitter_text__cfg-if-1.0.5//:cfg_if",  # cfg(unix)
         ],
         "@rules_rust//rust/platform:arm-unknown-linux-gnueabi": [
-            "@twitter_text__cfg-if-1.0.4//:cfg_if",  # cfg(unix)
+            "@twitter_text__cfg-if-1.0.5//:cfg_if",  # cfg(unix)
         ],
         "@rules_rust//rust/platform:arm-unknown-linux-musleabi": [
-            "@twitter_text__cfg-if-1.0.4//:cfg_if",  # cfg(unix)
+            "@twitter_text__cfg-if-1.0.5//:cfg_if",  # cfg(unix)
         ],
         "@rules_rust//rust/platform:armv7-linux-androideabi": [
-            "@twitter_text__cfg-if-1.0.4//:cfg_if",  # cfg(unix)
+            "@twitter_text__cfg-if-1.0.5//:cfg_if",  # cfg(unix)
         ],
         "@rules_rust//rust/platform:armv7-unknown-linux-gnueabi": [
-            "@twitter_text__cfg-if-1.0.4//:cfg_if",  # cfg(unix)
+            "@twitter_text__cfg-if-1.0.5//:cfg_if",  # cfg(unix)
         ],
         "@rules_rust//rust/platform:i686-apple-darwin": [
-            "@twitter_text__cfg-if-1.0.4//:cfg_if",  # cfg(unix)
+            "@twitter_text__cfg-if-1.0.5//:cfg_if",  # cfg(unix)
         ],
         "@rules_rust//rust/platform:i686-linux-android": [
-            "@twitter_text__cfg-if-1.0.4//:cfg_if",  # cfg(unix)
+            "@twitter_text__cfg-if-1.0.5//:cfg_if",  # cfg(unix)
         ],
         "@rules_rust//rust/platform:i686-pc-windows-msvc": [
             "@twitter_text__windows-link-0.2.1//:windows_link",  # cfg(windows)
         ],
         "@rules_rust//rust/platform:i686-unknown-freebsd": [
-            "@twitter_text__cfg-if-1.0.4//:cfg_if",  # cfg(unix)
+            "@twitter_text__cfg-if-1.0.5//:cfg_if",  # cfg(unix)
         ],
         "@rules_rust//rust/platform:i686-unknown-linux-gnu": [
-            "@twitter_text__cfg-if-1.0.4//:cfg_if",  # cfg(unix)
+            "@twitter_text__cfg-if-1.0.5//:cfg_if",  # cfg(unix)
         ],
         "@rules_rust//rust/platform:loongarch64-unknown-linux-gnu": [
-            "@twitter_text__cfg-if-1.0.4//:cfg_if",  # cfg(unix)
+            "@twitter_text__cfg-if-1.0.5//:cfg_if",  # cfg(unix)
         ],
         "@rules_rust//rust/platform:mips-unknown-linux-gnu": [
-            "@twitter_text__cfg-if-1.0.4//:cfg_if",  # cfg(unix)
+            "@twitter_text__cfg-if-1.0.5//:cfg_if",  # cfg(unix)
         ],
         "@rules_rust//rust/platform:powerpc-unknown-linux-gnu": [
-            "@twitter_text__cfg-if-1.0.4//:cfg_if",  # cfg(unix)
+            "@twitter_text__cfg-if-1.0.5//:cfg_if",  # cfg(unix)
+        ],
+        "@rules_rust//rust/platform:riscv64gc-unknown-fuchsia": [
+            "@twitter_text__cfg-if-1.0.5//:cfg_if",  # cfg(unix)
         ],
         "@rules_rust//rust/platform:riscv64gc-unknown-linux-gnu": [
-            "@twitter_text__cfg-if-1.0.4//:cfg_if",  # cfg(unix)
+            "@twitter_text__cfg-if-1.0.5//:cfg_if",  # cfg(unix)
         ],
         "@rules_rust//rust/platform:s390x-unknown-linux-gnu": [
-            "@twitter_text__cfg-if-1.0.4//:cfg_if",  # cfg(unix)
+            "@twitter_text__cfg-if-1.0.5//:cfg_if",  # cfg(unix)
         ],
         "@rules_rust//rust/platform:sparc64-unknown-linux-gnu": [
-            "@twitter_text__cfg-if-1.0.4//:cfg_if",  # cfg(unix)
+            "@twitter_text__cfg-if-1.0.5//:cfg_if",  # cfg(unix)
         ],
         "@rules_rust//rust/platform:sparc64-unknown-netbsd": [
-            "@twitter_text__cfg-if-1.0.4//:cfg_if",  # cfg(unix)
+            "@twitter_text__cfg-if-1.0.5//:cfg_if",  # cfg(unix)
         ],
         "@rules_rust//rust/platform:sparc64-unknown-openbsd": [
-            "@twitter_text__cfg-if-1.0.4//:cfg_if",  # cfg(unix)
+            "@twitter_text__cfg-if-1.0.5//:cfg_if",  # cfg(unix)
         ],
         "@rules_rust//rust/platform:wasm32-unknown-emscripten": [
-            "@twitter_text__cfg-if-1.0.4//:cfg_if",  # cfg(unix)
+            "@twitter_text__cfg-if-1.0.5//:cfg_if",  # cfg(unix)
         ],
         "@rules_rust//rust/platform:x86_64-apple-darwin": [
-            "@twitter_text__cfg-if-1.0.4//:cfg_if",  # cfg(unix)
+            "@twitter_text__cfg-if-1.0.5//:cfg_if",  # cfg(unix)
         ],
         "@rules_rust//rust/platform:x86_64-apple-ios": [
-            "@twitter_text__cfg-if-1.0.4//:cfg_if",  # cfg(unix)
+            "@twitter_text__cfg-if-1.0.5//:cfg_if",  # cfg(unix)
         ],
         "@rules_rust//rust/platform:x86_64-apple-ios-macabi": [
-            "@twitter_text__cfg-if-1.0.4//:cfg_if",  # cfg(unix)
+            "@twitter_text__cfg-if-1.0.5//:cfg_if",  # cfg(unix)
         ],
         "@rules_rust//rust/platform:x86_64-linux-android": [
-            "@twitter_text__cfg-if-1.0.4//:cfg_if",  # cfg(unix)
+            "@twitter_text__cfg-if-1.0.5//:cfg_if",  # cfg(unix)
         ],
         "@rules_rust//rust/platform:x86_64-pc-windows-msvc": [
             "@twitter_text__windows-link-0.2.1//:windows_link",  # cfg(windows)
         ],
         "@rules_rust//rust/platform:x86_64-unknown-freebsd": [
-            "@twitter_text__cfg-if-1.0.4//:cfg_if",  # cfg(unix)
+            "@twitter_text__cfg-if-1.0.5//:cfg_if",  # cfg(unix)
         ],
         "@rules_rust//rust/platform:x86_64-unknown-fuchsia": [
-            "@twitter_text__cfg-if-1.0.4//:cfg_if",  # cfg(unix)
+            "@twitter_text__cfg-if-1.0.5//:cfg_if",  # cfg(unix)
         ],
         "@rules_rust//rust/platform:x86_64-unknown-linux-gnu": [
-            "@twitter_text__cfg-if-1.0.4//:cfg_if",  # cfg(unix)
+            "@twitter_text__cfg-if-1.0.5//:cfg_if",  # cfg(unix)
         ],
         "@rules_rust//rust/platform:x86_64-unknown-nixos-gnu": [
-            "@twitter_text__cfg-if-1.0.4//:cfg_if",  # cfg(unix)
+            "@twitter_text__cfg-if-1.0.5//:cfg_if",  # cfg(unix)
         ],
         "//conditions:default": [],
     }),

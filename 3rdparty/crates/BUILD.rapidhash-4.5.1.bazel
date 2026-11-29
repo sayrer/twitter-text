@@ -41,7 +41,7 @@ rust_library(
     crate_root = "src/lib.rs",
     edition = "2021",
     proc_macro_deps = [
-        "@twitter_text__rustversion-1.0.22//:rustversion",
+        "@twitter_text__rustversion-1.0.23//:rustversion",
     ],
     rustc_env_files = [
         ":cargo_toml_env_vars",
@@ -83,6 +83,7 @@ rust_library(
         "@rules_rust//rust/platform:powerpc-unknown-linux-gnu": [],
         "@rules_rust//rust/platform:riscv32imac-unknown-none-elf": [],
         "@rules_rust//rust/platform:riscv32imc-unknown-none-elf": [],
+        "@rules_rust//rust/platform:riscv64gc-unknown-fuchsia": [],
         "@rules_rust//rust/platform:riscv64gc-unknown-linux-gnu": [],
         "@rules_rust//rust/platform:riscv64gc-unknown-none-elf": [],
         "@rules_rust//rust/platform:s390x-unknown-linux-gnu": [],
@@ -137,7 +138,7 @@ rust_binary(
     crate_root = "src/main.rs",
     edition = "2021",
     proc_macro_deps = [
-        "@twitter_text__rustversion-1.0.22//:rustversion",
+        "@twitter_text__rustversion-1.0.23//:rustversion",
     ],
     rustc_env_files = [
         ":cargo_toml_env_vars",
@@ -179,6 +180,7 @@ rust_binary(
         "@rules_rust//rust/platform:powerpc-unknown-linux-gnu": [],
         "@rules_rust//rust/platform:riscv32imac-unknown-none-elf": [],
         "@rules_rust//rust/platform:riscv32imc-unknown-none-elf": [],
+        "@rules_rust//rust/platform:riscv64gc-unknown-fuchsia": [],
         "@rules_rust//rust/platform:riscv64gc-unknown-linux-gnu": [],
         "@rules_rust//rust/platform:riscv64gc-unknown-none-elf": [],
         "@rules_rust//rust/platform:s390x-unknown-linux-gnu": [],
