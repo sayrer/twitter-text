@@ -376,7 +376,7 @@
     "//:extensions.bzl%rust_deps": {
       "general": {
         "bzlTransitiveDigest": "/++BqxAD9fLKJqnfUGO/w1zxzQumIowggo4KQrgH+Hg=",
-        "usagesDigest": "Ovj9k2MRmfBxnJ93Tv9SpPR3gMwid6MvaC3x47bB9II=",
+        "usagesDigest": "o3q8mw28nDDLHgVA9S24P/Yz7yrDbnDdbaA1Oui6VEc=",
         "recordedInputs": [
           "REPO_MAPPING:,bazel_skylib bazel_skylib+",
           "REPO_MAPPING:,bazel_tools bazel_tools",
@@ -2421,7 +2421,7 @@
     "//tools:jdk23_and_jextract.bzl%jdk23_ext": {
       "general": {
         "bzlTransitiveDigest": "oeNm4dHGeHV8Vi7bHUmBMD6SoFWSi8zj2WyG1JMf9DQ=",
-        "usagesDigest": "/xJLIXKUJpttjWeA5NlpEbZVdAC0m4qZ4Upqu/uZOy8=",
+        "usagesDigest": "8rKps9+J/Q7YhA4oIkR0bRLcw6nTX4zRbM8c/XTWZYY=",
         "recordedInputs": [
           "REPO_MAPPING:,bazel_tools bazel_tools"
         ],
@@ -2609,7 +2609,7 @@
     "@@rules_rust+//crate_universe:extensions.bzl%crate": {
       "general": {
         "bzlTransitiveDigest": "Yany2as+O9r4W69PCDlNYr7qx6/WxYv2z6YkDPhNQPs=",
-        "usagesDigest": "e7HFCqXIvghKt+4Th4ihnbzx8tLTLPhm1pl+Tus2NIw=",
+        "usagesDigest": "gAuJKdbZN4Se89PcBuPGBPV04QjckHoghsO+H6Ug3yA=",
         "recordedInputs": [
           "ENV:CARGO_BAZEL_DEBUG \\0",
           "ENV:CARGO_BAZEL_GENERATOR_SHA256 \\0",
@@ -2939,10 +2939,9 @@
     },
     "@@rules_rust+//crate_universe/private:internal_extensions.bzl%cu_nr": {
       "general": {
-        "bzlTransitiveDigest": "Udq+X/Fn4GPiwPsWKFcgfB8Je5Mi+QKQaJ99pgeiVNI=",
-        "usagesDigest": "McimNXAztVHDzspa1Kng94T+YeyY/44zx9FkNqIMn2s=",
+        "bzlTransitiveDigest": "Rx724M41sOP24mO84wTiVGzDdJWgMi6YbdvWDC8y00U=",
+        "usagesDigest": "/bGmDj4Nr856OGWTjcSOPnxG0gSTFtYse380wG1a98A=",
         "recordedInputs": [
-          "REPO_MAPPING:apple_support+,bazel_skylib bazel_skylib+",
           "REPO_MAPPING:bazel_features+,bazel_features_globals bazel_features++version_extension+bazel_features_globals",
           "REPO_MAPPING:bazel_features+,bazel_features_version bazel_features++version_extension+bazel_features_version",
           "REPO_MAPPING:rules_cc+,bazel_features bazel_features+",
@@ -3022,7 +3021,7 @@
               "binary": "cargo-bazel",
               "cargo_lockfile": "@@rules_rust+//crate_universe:Cargo.lock",
               "cargo_toml": "@@rules_rust+//crate_universe:Cargo.toml",
-              "version": "1.98.0",
+              "version": "1.99.1",
               "rust_toolchain_cargo_template": "@rust_host_tools//:bin/{tool}",
               "rust_toolchain_rustc_template": "@rust_host_tools//:bin/{tool}",
               "compressed_windows_toolchain_names": false,
