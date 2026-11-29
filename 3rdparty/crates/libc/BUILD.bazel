@@ -10,6 +10,6 @@ package(default_visibility = ["//visibility:public"])
 
 alias(
     name = "libc",
-    actual = "@twitter_text__libc-0.2.190//:libc",
+    actual = "@twitter_text__libc-0.2.191//:libc",
     tags = ["manual"],
 )

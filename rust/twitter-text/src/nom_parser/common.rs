@@ -6,7 +6,7 @@
 //!
 //! These correspond to the character class rules in twitter_text.pest.
 
-use nom::{branch::alt, bytes::complete::tag, character::complete::satisfy, IResult, Parser};
+use nom::{IResult, Parser, branch::alt, bytes::complete::tag, character::complete::satisfy};
 
 /// Match a single ASCII alphanumeric character.
 pub fn alphanumeric(input: &str) -> IResult<&str, char> {

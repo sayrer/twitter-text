@@ -23,7 +23,7 @@ rust_shared_library(
         "//3rdparty/crates:serde_json",
         "//3rdparty/crates:libc",
     ],
-    edition = "2021",
+    edition = "2024",
 )
 
 # Select the appropriate jextract binary based on platform

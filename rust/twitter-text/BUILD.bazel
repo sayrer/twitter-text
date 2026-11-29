@@ -91,7 +91,7 @@ rust_library(
     crate_root = "src/lib.rs",
     srcs = twitter_text_srcs,
     deps = twitter_text_deps,
-    edition = "2021",
+    edition = "2024",
 )
 
 # WASM-compatible library (no cxx dependency)
@@ -101,7 +101,7 @@ rust_library(
     crate_root = "src/lib.rs",
     srcs = twitter_text_wasm_srcs,
     deps = twitter_text_wasm_deps,
-    edition = "2021",
+    edition = "2024",
     rustc_flags = WASM_SIMD_FLAGS,
 )
 
@@ -112,7 +112,7 @@ rust_static_library(
     srcs = twitter_text_srcs,
     deps = twitter_text_deps,
     crate_features = ["ffi"],
-    edition = "2021",
+    edition = "2024",
 )
 
 genrule(
@@ -175,5 +175,5 @@ rust_test(
         ":twitter_text_rlib",
         "//rust/config:twitter_text_config",
     ],
-    edition = "2021",
+    edition = "2024",
 )

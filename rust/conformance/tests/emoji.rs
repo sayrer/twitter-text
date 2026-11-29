@@ -5,43 +5,39 @@
 use std::char;
 use std::io;
 use std::io::BufRead;
-use std::u32;
 
-use pest::iterators::Pair;
 use pest::Parser;
+use pest::iterators::Pair;
 use twitter_text::ParserBackend;
-use twitter_text_parser::twitter_text::full_pest::Rule as FullPestRule;
-use twitter_text_parser::twitter_text::full_pest::TwitterTextFullPestParser;
 use twitter_text_parser::twitter_text::Rule;
 use twitter_text_parser::twitter_text::TwitterTextParser;
+use twitter_text_parser::twitter_text::full_pest::Rule as FullPestRule;
+use twitter_text_parser::twitter_text::full_pest::TwitterTextFullPestParser;
 
 const EMOJI_TXT: &str = include_str!("unicode18-emoji-test.txt");
 
 fn build_emoji_strings() -> Vec<String> {
     let f = io::BufReader::new(EMOJI_TXT.as_bytes());
     f.lines()
-        .filter_map(|result| result.ok())
+        .map_while(Result::ok)
         .filter(|s| !s.starts_with("#"))
-        .filter(|s| !(s.trim().len() == 0))
+        .filter(|s| !(s.trim().is_empty()))
         .map(|s| {
             let mut test_str = String::from("test|");
-            match s.find(";") {
-                Some(ss) => {
-                    let code: String = s.chars().take(ss).collect();
-                    let codes = code.trim().split(" ");
-                    let chars: Vec<char> = codes
-                        .map(|sss| {
-                            let digit = u32::from_str_radix(sss, 16).unwrap();
-                            char::from_u32(digit).unwrap()
-                        })
-                        .collect();
+            if let Some(ss) = s.find(";") {
+                let code: String = s.chars().take(ss).collect();
+                let codes = code.trim().split(" ");
+                let chars: Vec<char> = codes
+                    .map(|sss| {
+                        let digit = u32::from_str_radix(sss, 16).unwrap();
+                        char::from_u32(digit).unwrap()
+                    })
+                    .collect();
 
-                    for c in chars {
-                        test_str.push(c);
-                    }
-                    test_str.push_str("|test");
+                for c in chars {
+                    test_str.push(c);
                 }
-                None => {}
+                test_str.push_str("|test");
             }
 
             test_str
@@ -109,7 +105,7 @@ fn test_emoji_parsing_full_pest() {
 fn build_fully_qualified_sequences() -> Vec<String> {
     let f = io::BufReader::new(EMOJI_TXT.as_bytes());
     f.lines()
-        .filter_map(|result| result.ok())
+        .map_while(Result::ok)
         .filter(|s| !s.starts_with("#"))
         .filter(|s| s.contains("; fully-qualified"))
         .filter_map(|s| {

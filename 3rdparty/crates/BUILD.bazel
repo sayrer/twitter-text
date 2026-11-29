@@ -32,14 +32,14 @@ filegroup(
 
 # Workspace Member Dependencies
 alias(
-    name = "clap-4.6.7",
-    actual = "@twitter_text__clap-4.6.7//:clap",
+    name = "clap-4.6.10",
+    actual = "@twitter_text__clap-4.6.10//:clap",
     tags = ["manual"],
 )
 
 alias(
     name = "clap",
-    actual = "@twitter_text__clap-4.6.7//:clap",
+    actual = "@twitter_text__clap-4.6.10//:clap",
     tags = ["manual"],
 )
 
@@ -74,14 +74,14 @@ alias(
 )
 
 alias(
-    name = "gungraun-0.20.0",
-    actual = "@twitter_text__gungraun-0.20.0//:gungraun",
+    name = "gungraun-0.20.1",
+    actual = "@twitter_text__gungraun-0.20.1//:gungraun",
     tags = ["manual"],
 )
 
 alias(
     name = "gungraun",
-    actual = "@twitter_text__gungraun-0.20.0//:gungraun",
+    actual = "@twitter_text__gungraun-0.20.1//:gungraun",
     tags = ["manual"],
 )
 
@@ -122,38 +122,38 @@ alias(
 )
 
 alias(
-    name = "libc-0.2.190",
-    actual = "@twitter_text__libc-0.2.190//:libc",
+    name = "libc-0.2.191",
+    actual = "@twitter_text__libc-0.2.191//:libc",
     tags = ["manual"],
 )
 
 alias(
     name = "libc",
-    actual = "@twitter_text__libc-0.2.190//:libc",
+    actual = "@twitter_text__libc-0.2.191//:libc",
     tags = ["manual"],
 )
 
 alias(
-    name = "log-0.4.34",
-    actual = "@twitter_text__log-0.4.34//:log",
+    name = "log-0.4.35",
+    actual = "@twitter_text__log-0.4.35//:log",
     tags = ["manual"],
 )
 
 alias(
     name = "log",
-    actual = "@twitter_text__log-0.4.34//:log",
+    actual = "@twitter_text__log-0.4.35//:log",
     tags = ["manual"],
 )
 
 alias(
-    name = "magnus-0.9.2",
-    actual = "@twitter_text__magnus-0.9.2//:magnus",
+    name = "magnus-0.9.4",
+    actual = "@twitter_text__magnus-0.9.4//:magnus",
     tags = ["manual"],
 )
 
 alias(
     name = "magnus",
-    actual = "@twitter_text__magnus-0.9.2//:magnus",
+    actual = "@twitter_text__magnus-0.9.4//:magnus",
     tags = ["manual"],
 )
 
@@ -182,26 +182,26 @@ alias(
 )
 
 alias(
-    name = "pest-2.9.3",
-    actual = "@twitter_text__pest-2.9.3//:pest",
+    name = "pest-2.9.7",
+    actual = "@twitter_text__pest-2.9.7//:pest",
     tags = ["manual"],
 )
 
 alias(
     name = "pest",
-    actual = "@twitter_text__pest-2.9.3//:pest",
+    actual = "@twitter_text__pest-2.9.7//:pest",
     tags = ["manual"],
 )
 
 alias(
-    name = "pest_derive-2.9.3",
-    actual = "@twitter_text__pest_derive-2.9.3//:pest_derive",
+    name = "pest_derive-2.9.7",
+    actual = "@twitter_text__pest_derive-2.9.7//:pest_derive",
     tags = ["manual"],
 )
 
 alias(
     name = "pest_derive",
-    actual = "@twitter_text__pest_derive-2.9.3//:pest_derive",
+    actual = "@twitter_text__pest_derive-2.9.7//:pest_derive",
     tags = ["manual"],
 )
 
@@ -328,13 +328,13 @@ alias(
 # Binaries
 alias(
     name = "clap__stdio-fixture",
-    actual = "@twitter_text__clap-4.6.7//:stdio-fixture__bin",
+    actual = "@twitter_text__clap-4.6.10//:stdio-fixture__bin",
     tags = ["manual"],
 )
 
 alias(
     name = "gungraun-runner__gungraun-runner",
-    actual = "@twitter_text__gungraun-runner-0.20.0//:gungraun-runner__bin",
+    actual = "@twitter_text__gungraun-runner-0.20.1//:gungraun-runner__bin",
     tags = ["manual"],
 )
 

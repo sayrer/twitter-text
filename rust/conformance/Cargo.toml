@@ -2,7 +2,7 @@
 name = "twitter_text_conformance"
 version = "0.3.2"
 authors = ["Robert Sayre <sayrer@gmail.com>"]
-edition = "2018"
+edition = "2024"
 description = "Conformance tests for twitter-text in Rust."
 license = "Apache-2.0"
 repository = "https://github.com/sayrer/twitter-text"
@@ -19,7 +19,7 @@ twitter_text_parser = { path = "../parser", version = "0.3.2" }
 # pest's default `std` feature pulls in stacker/psm, whose build script needs a
 # C archiver that rules_rust cannot provide for wasm32.
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
-pest = "2.9.3"
+pest = "2.9.7"
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
-pest = { version = "2.9.3", default-features = false, features = ["memchr"] }
+pest = { version = "2.9.7", default-features = false, features = ["memchr"] }

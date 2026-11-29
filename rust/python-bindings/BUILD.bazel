@@ -17,7 +17,7 @@ rust_shared_library(
         "//rust/parser:twitter_text_parser",
         "//3rdparty/crates:pyo3",
     ],
-    edition = "2021",
+    edition = "2024",
     crate_features = ["extension-module"],
     rustc_env = {
         "PYO3_PYTHON_VERSION": "3.12",

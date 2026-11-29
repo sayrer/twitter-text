@@ -32,7 +32,7 @@ rust_test(
     compile_data = [
         "tests/autolink.yml",
     ],
-    edition = "2018",
+    edition = "2024",
 )
 
 rust_test(
@@ -54,7 +54,7 @@ rust_test(
     compile_data = [
         "tests/unicode18-emoji-test.txt",
     ],
-    edition = "2018",
+    edition = "2024",
 )
 
 rust_test(
@@ -76,7 +76,7 @@ rust_test(
     compile_data = [
         "tests/extract.yml",
     ],
-    edition = "2018",
+    edition = "2024",
 )
 
 rust_test(
@@ -98,7 +98,7 @@ rust_test(
     compile_data = [
         "tests/hit_highlighting.yml",
     ],
-    edition = "2018",
+    edition = "2024",
 )
 
 rust_test(
@@ -120,7 +120,7 @@ rust_test(
     compile_data = [
         "tests/tlds.yml",
     ],
-    edition = "2018",
+    edition = "2024",
 )
 
 rust_test(
@@ -142,7 +142,7 @@ rust_test(
     compile_data = [
         "tests/validate.yml",
     ],
-    edition = "2018",
+    edition = "2024",
 )
 
 rust_test(
@@ -161,7 +161,7 @@ rust_test(
     compile_data = [
         "tests/mastodon_ids.yml",
     ],
-    edition = "2018",
+    edition = "2024",
 )
 
 filegroup(

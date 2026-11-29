@@ -9,8 +9,8 @@
 
 use std::env;
 use std::time::Instant;
-use twitter_text::extractor::{Extract, Extractor};
 use twitter_text::ParserBackend;
+use twitter_text::extractor::{Extract, Extractor};
 
 const CORPUS_SIZE: usize = 150_000;
 

@@ -345,7 +345,7 @@ def write_rust_tests(path, included, excluded):
         f.write("\n".join(lines))
     rustfmt = shutil.which("rustfmt")
     if rustfmt:
-        subprocess.run([rustfmt, "--edition", "2021", path], check=True)
+        subprocess.run([rustfmt, "--edition", "2024", path], check=True)
     else:
         print("rustfmt not found; run it on", path, file=sys.stderr)
 

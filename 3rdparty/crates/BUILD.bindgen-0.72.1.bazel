@@ -83,6 +83,7 @@ rust_library(
         "@rules_rust//rust/platform:powerpc-unknown-linux-gnu": [],
         "@rules_rust//rust/platform:riscv32imac-unknown-none-elf": [],
         "@rules_rust//rust/platform:riscv32imc-unknown-none-elf": [],
+        "@rules_rust//rust/platform:riscv64gc-unknown-fuchsia": [],
         "@rules_rust//rust/platform:riscv64gc-unknown-linux-gnu": [],
         "@rules_rust//rust/platform:riscv64gc-unknown-none-elf": [],
         "@rules_rust//rust/platform:s390x-unknown-linux-gnu": [],
@@ -116,16 +117,16 @@ rust_library(
     version = "0.72.1",
     deps = [
         ":build_script_build",
-        "@twitter_text__bitflags-2.10.0//:bitflags",
+        "@twitter_text__bitflags-2.13.2//:bitflags",
         "@twitter_text__cexpr-0.6.0//:cexpr",
-        "@twitter_text__clang-sys-1.8.1//:clang_sys",
-        "@twitter_text__itertools-0.12.1//:itertools",
-        "@twitter_text__proc-macro2-1.0.103//:proc_macro2",
-        "@twitter_text__quote-1.0.42//:quote",
-        "@twitter_text__regex-1.12.2//:regex",
+        "@twitter_text__clang-sys-1.9.1//:clang_sys",
+        "@twitter_text__itertools-0.13.0//:itertools",
+        "@twitter_text__proc-macro2-1.0.107//:proc_macro2",
+        "@twitter_text__quote-1.0.47//:quote",
+        "@twitter_text__regex-1.13.2//:regex",
         "@twitter_text__rustc-hash-2.1.3//:rustc_hash",
         "@twitter_text__shlex-1.3.0//:shlex",
-        "@twitter_text__syn-2.0.111//:syn",
+        "@twitter_text__syn-2.0.119//:syn",
     ],
 )
 
@@ -171,7 +172,7 @@ cargo_build_script(
     edition = "2021",
     emit_warnings = False,
     link_deps = [
-        "@twitter_text__clang-sys-1.8.1//:clang_sys",
+        "@twitter_text__clang-sys-1.9.1//:clang_sys",
     ],
     pkg_name = "bindgen",
     rustc_env_files = [

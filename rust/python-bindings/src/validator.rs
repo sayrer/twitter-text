@@ -1,5 +1,5 @@
 use pyo3::prelude::*;
-use twitter_text::validator::{Validator as RustValidator, MAX_TWEET_LENGTH};
+use twitter_text::validator::{MAX_TWEET_LENGTH, Validator as RustValidator};
 
 #[pyclass]
 pub struct Validator {

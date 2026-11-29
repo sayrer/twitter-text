@@ -6,7 +6,7 @@ use crate::extractor::{Extract, ExtractResult, Extractor, MentionResult, Validat
 use crate::hit_highlighter::HitHighlighter;
 use crate::validator;
 use crate::validator::Validator;
-use crate::{parse, TwitterTextParseResults};
+use crate::{TwitterTextParseResults, parse};
 use cxx::{CxxVector, UniquePtr};
 use twitter_text_config::Configuration;
 use twitter_text_config::Range;
@@ -134,7 +134,7 @@ pub mod ffi {
         fn extract_entities_with_indices(r: &RustExtractor, text: &str) -> Vec<Entity>;
         fn extract_mentioned_screennames(r: &RustExtractor, text: &str) -> Vec<ExtractorString>;
         fn extract_mentioned_screennames_with_indices(r: &RustExtractor, text: &str)
-            -> Vec<Entity>;
+        -> Vec<Entity>;
         fn extract_mentions_or_lists_with_indices(r: &RustExtractor, text: &str) -> Vec<Entity>;
         fn extract_reply_username(r: &RustExtractor, text: &str) -> UniquePtr<Entity>;
         fn extract_urls(r: &RustExtractor, text: &str) -> Vec<ExtractorString>;

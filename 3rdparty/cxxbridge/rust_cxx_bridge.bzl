@@ -23,7 +23,7 @@ def rust_cxx_bridge(name, src, deps = [], visibility = None):
         name = name + "_rlib",
         srcs = [src],
         deps = deps,
-        edition = "2021",
+        edition = "2024",
         data = [":" + name + "_codegen"],
         visibility = visibility,
     )

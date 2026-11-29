@@ -69,13 +69,13 @@ pub fn parse_cashtag(input: &str) -> IResult<&str, &str> {
     }
 
     // Verify not followed by digit or letter
-    if let Some(&next_byte) = bytes.get(pos) {
-        if next_byte.is_ascii_alphanumeric() {
-            return Err(nom::Err::Error(nom::error::Error::new(
-                input,
-                nom::error::ErrorKind::Verify,
-            )));
-        }
+    if let Some(&next_byte) = bytes.get(pos)
+        && next_byte.is_ascii_alphanumeric()
+    {
+        return Err(nom::Err::Error(nom::error::Error::new(
+            input,
+            nom::error::ErrorKind::Verify,
+        )));
     }
 
     Ok((&input[pos..], &input[..pos]))

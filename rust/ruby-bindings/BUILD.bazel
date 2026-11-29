@@ -13,7 +13,7 @@ rust_shared_library(
         "//rust/parser:twitter_text_parser",
         "//3rdparty/crates:magnus",
     ],
-    edition = "2021",
+    edition = "2024",
     rustc_env = {
         "RUBY_VERSION": "3.4.1",
     },

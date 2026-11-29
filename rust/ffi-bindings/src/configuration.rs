@@ -86,37 +86,37 @@ pub struct TwitterTextWeightedRangeArray {
  * Configuration API - Constructors
  * ========================================================================= */
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn twitter_text_config_new() -> *mut Configuration {
     Box::into_raw(Box::new(Configuration::default()))
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn twitter_text_config_default() -> *mut Configuration {
     Box::into_raw(Box::new(Configuration::default()))
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn twitter_text_config_v1() -> *mut Configuration {
     Box::into_raw(Box::new(twitter_text_config::config_v1().clone()))
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn twitter_text_config_v2() -> *mut Configuration {
     Box::into_raw(Box::new(twitter_text_config::config_v2().clone()))
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn twitter_text_config_v3() -> *mut Configuration {
     Box::into_raw(Box::new(twitter_text_config::config_v3().clone()))
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn twitter_text_config_v4() -> *mut Configuration {
     Box::into_raw(Box::new(twitter_text_config::config_v4().clone()))
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn twitter_text_config_from_json(json: *const c_char) -> *mut Configuration {
     if json.is_null() {
         return std::ptr::null_mut();
@@ -134,7 +134,7 @@ pub extern "C" fn twitter_text_config_from_json(json: *const c_char) -> *mut Con
     }
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn twitter_text_config_free(config: *mut Configuration) {
     if !config.is_null() {
         unsafe {
@@ -147,7 +147,7 @@ pub extern "C" fn twitter_text_config_free(config: *mut Configuration) {
  * Configuration API - Getters
  * ========================================================================= */
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn twitter_text_config_get_version(config: *mut Configuration) -> i32 {
     if config.is_null() {
         return 0;
@@ -155,7 +155,7 @@ pub extern "C" fn twitter_text_config_get_version(config: *mut Configuration) ->
     unsafe { (*config).version }
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn twitter_text_config_get_max_weighted_tweet_length(
     config: *mut Configuration,
 ) -> i32 {
@@ -165,7 +165,7 @@ pub extern "C" fn twitter_text_config_get_max_weighted_tweet_length(
     unsafe { (*config).max_weighted_tweet_length }
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn twitter_text_config_get_scale(config: *mut Configuration) -> i32 {
     if config.is_null() {
         return 0;
@@ -173,7 +173,7 @@ pub extern "C" fn twitter_text_config_get_scale(config: *mut Configuration) -> i
     unsafe { (*config).scale }
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn twitter_text_config_get_default_weight(config: *mut Configuration) -> i32 {
     if config.is_null() {
         return 0;
@@ -181,7 +181,7 @@ pub extern "C" fn twitter_text_config_get_default_weight(config: *mut Configurat
     unsafe { (*config).default_weight }
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn twitter_text_config_get_transformed_url_length(
     config: *mut Configuration,
 ) -> i32 {
@@ -191,7 +191,7 @@ pub extern "C" fn twitter_text_config_get_transformed_url_length(
     unsafe { (*config).transformed_url_length }
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn twitter_text_config_get_emoji_parsing_enabled(
     config: *mut Configuration,
 ) -> bool {
@@ -201,7 +201,7 @@ pub extern "C" fn twitter_text_config_get_emoji_parsing_enabled(
     unsafe { (*config).emoji_parsing_enabled }
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn twitter_text_config_get_ranges(
     config: *mut Configuration,
 ) -> TwitterTextWeightedRangeArray {
@@ -239,7 +239,7 @@ pub extern "C" fn twitter_text_config_get_ranges(
  * Configuration API - Setters
  * ========================================================================= */
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn twitter_text_config_set_version(config: *mut Configuration, version: i32) {
     if !config.is_null() {
         unsafe {
@@ -248,7 +248,7 @@ pub extern "C" fn twitter_text_config_set_version(config: *mut Configuration, ve
     }
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn twitter_text_config_set_max_weighted_tweet_length(
     config: *mut Configuration,
     length: i32,
@@ -260,7 +260,7 @@ pub extern "C" fn twitter_text_config_set_max_weighted_tweet_length(
     }
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn twitter_text_config_set_scale(config: *mut Configuration, scale: i32) {
     if !config.is_null() {
         unsafe {
@@ -269,7 +269,7 @@ pub extern "C" fn twitter_text_config_set_scale(config: *mut Configuration, scal
     }
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn twitter_text_config_set_default_weight(config: *mut Configuration, weight: i32) {
     if !config.is_null() {
         unsafe {
@@ -278,7 +278,7 @@ pub extern "C" fn twitter_text_config_set_default_weight(config: *mut Configurat
     }
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn twitter_text_config_set_transformed_url_length(
     config: *mut Configuration,
     length: i32,
@@ -290,7 +290,7 @@ pub extern "C" fn twitter_text_config_set_transformed_url_length(
     }
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn twitter_text_config_set_emoji_parsing_enabled(
     config: *mut Configuration,
     enabled: bool,
@@ -302,7 +302,7 @@ pub extern "C" fn twitter_text_config_set_emoji_parsing_enabled(
     }
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn twitter_text_config_set_ranges(
     config: *mut Configuration,
     ranges: *mut TwitterTextWeightedRange,
@@ -325,7 +325,7 @@ pub extern "C" fn twitter_text_config_set_ranges(
  * Free function for weighted range array
  * ========================================================================= */
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn twitter_text_weighted_range_array_free(array: TwitterTextWeightedRangeArray) {
     if !array.ranges.is_null() && array.length > 0 {
         unsafe {

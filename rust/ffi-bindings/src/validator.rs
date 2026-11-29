@@ -7,12 +7,12 @@ use twitter_text_config::Configuration;
  * Validator API
  * ========================================================================= */
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn twitter_text_validator_new() -> *mut Validator {
     Box::into_raw(Box::new(Validator::new()))
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn twitter_text_validator_with_config(
     config: *const Configuration,
 ) -> *mut Validator {
@@ -24,7 +24,7 @@ pub extern "C" fn twitter_text_validator_with_config(
     Box::into_raw(Box::new(Validator::with_config(config_ref.clone())))
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn twitter_text_validator_free(validator: *mut Validator) {
     if !validator.is_null() {
         unsafe {
@@ -37,7 +37,7 @@ pub extern "C" fn twitter_text_validator_free(validator: *mut Validator) {
  * Validation functions
  * ========================================================================= */
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn twitter_text_validator_is_valid_tweet(
     validator: *mut Validator,
     text: *const c_char,
@@ -54,7 +54,7 @@ pub extern "C" fn twitter_text_validator_is_valid_tweet(
     }
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn twitter_text_validator_is_valid_username(
     validator: *mut Validator,
     username: *const c_char,
@@ -71,7 +71,7 @@ pub extern "C" fn twitter_text_validator_is_valid_username(
     }
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn twitter_text_validator_is_valid_list(
     validator: *mut Validator,
     list: *const c_char,
@@ -88,7 +88,7 @@ pub extern "C" fn twitter_text_validator_is_valid_list(
     }
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn twitter_text_validator_is_valid_hashtag(
     validator: *mut Validator,
     hashtag: *const c_char,
@@ -105,7 +105,7 @@ pub extern "C" fn twitter_text_validator_is_valid_hashtag(
     }
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn twitter_text_validator_is_valid_url(
     validator: *mut Validator,
     url: *const c_char,
@@ -122,7 +122,7 @@ pub extern "C" fn twitter_text_validator_is_valid_url(
     }
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn twitter_text_validator_is_valid_url_without_protocol(
     validator: *mut Validator,
     url: *const c_char,
@@ -143,7 +143,7 @@ pub extern "C" fn twitter_text_validator_is_valid_url_without_protocol(
  * Getters
  * ========================================================================= */
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn twitter_text_validator_get_max_tweet_length(validator: *mut Validator) -> i32 {
     if validator.is_null() {
         return 0;
@@ -153,7 +153,7 @@ pub extern "C" fn twitter_text_validator_get_max_tweet_length(validator: *mut Va
     validator_ref.get_max_tweet_length()
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn twitter_text_validator_get_short_url_length(validator: *mut Validator) -> i32 {
     if validator.is_null() {
         return 0;
@@ -163,7 +163,7 @@ pub extern "C" fn twitter_text_validator_get_short_url_length(validator: *mut Va
     validator_ref.get_short_url_length()
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn twitter_text_validator_get_short_url_length_https(
     validator: *mut Validator,
 ) -> i32 {
@@ -179,7 +179,7 @@ pub extern "C" fn twitter_text_validator_get_short_url_length_https(
  * Setters
  * ========================================================================= */
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn twitter_text_validator_set_short_url_length(
     validator: *mut Validator,
     length: i32,
@@ -190,7 +190,7 @@ pub extern "C" fn twitter_text_validator_set_short_url_length(
     }
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn twitter_text_validator_set_short_url_length_https(
     validator: *mut Validator,
     length: i32,
@@ -205,5 +205,5 @@ pub extern "C" fn twitter_text_validator_set_short_url_length_https(
  * Default constant
  * ========================================================================= */
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub static TWITTER_TEXT_MAX_TWEET_LENGTH: i32 = twitter_text::validator::MAX_TWEET_LENGTH;

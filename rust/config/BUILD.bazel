@@ -17,7 +17,7 @@ rust_library(
         "//3rdparty/crates:serde",
         "//3rdparty/crates:serde_json",
     ],
-    edition = "2018",
+    edition = "2024",
     proc_macro_deps = [
         "//3rdparty/crates:serde_derive",
     ],

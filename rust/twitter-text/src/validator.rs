@@ -2,10 +2,10 @@
 // Licensed under the Apache License, Version 2.0
 // http://www.apache.org/licenses/LICENSE-2.0
 
+use crate::ParserBackend;
 use crate::extractor::{Extract, Extractor};
 use crate::nom_parser::url::{parse_url, parse_url_without_protocol};
 use crate::parse_with_parser_backend;
-use crate::ParserBackend;
 use twitter_text_config;
 
 use pest::Parser;

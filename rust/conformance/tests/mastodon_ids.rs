@@ -11,10 +11,10 @@
 //!   which exercises the lookbehind `(?<![=/[:word:]])` before the `@`.
 
 use serde_derive::{Deserialize, Serialize};
+use twitter_text::ParserBackend;
 use twitter_text::entity::Type;
 use twitter_text::extractor::Extract;
 use twitter_text::extractor::Extractor;
-use twitter_text::ParserBackend;
 
 fn all_parser_backends() -> [ParserBackend; 3] {
     [

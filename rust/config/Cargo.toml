@@ -6,7 +6,7 @@ readme = "../../config/README.md"
 description = "Configuration for twitter-text in Rust."
 license = "Apache-2.0"
 repository = "https://github.com/sayrer/twitter-text"
-edition = "2018"
+edition = "2024"
 
 [dependencies]
 serde = "1.0.229"

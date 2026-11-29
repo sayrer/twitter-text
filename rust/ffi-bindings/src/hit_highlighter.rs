@@ -6,12 +6,12 @@ use twitter_text::hit_highlighter::HitHighlighter;
  * HitHighlighter API
  * ========================================================================= */
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn twitter_text_hit_highlighter_new() -> *mut HitHighlighter {
     Box::into_raw(Box::new(HitHighlighter::new()))
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn twitter_text_hit_highlighter_new_with_tag(
     highlight_tag: *const c_char,
 ) -> *mut HitHighlighter {
@@ -26,7 +26,7 @@ pub extern "C" fn twitter_text_hit_highlighter_new_with_tag(
     }
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn twitter_text_hit_highlighter_free(highlighter: *mut HitHighlighter) {
     if !highlighter.is_null() {
         unsafe {
@@ -35,7 +35,7 @@ pub extern "C" fn twitter_text_hit_highlighter_free(highlighter: *mut HitHighlig
     }
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn twitter_text_hit_highlighter_set_tag(
     highlighter: *mut HitHighlighter,
     highlight_tag: *const c_char,
@@ -66,7 +66,7 @@ pub struct CHit {
  * Highlight function
  * ========================================================================= */
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn twitter_text_hit_highlighter_highlight(
     highlighter: *mut HitHighlighter,
     text: *const c_char,
@@ -110,6 +110,6 @@ pub extern "C" fn twitter_text_hit_highlighter_highlight(
  * Default constant
  * ========================================================================= */
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub static TWITTER_TEXT_DEFAULT_HIGHLIGHT_TAG: &str =
     twitter_text::hit_highlighter::DEFAULT_HIGHLIGHT_TAG;

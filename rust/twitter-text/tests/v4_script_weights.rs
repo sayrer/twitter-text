@@ -12,7 +12,7 @@
 //! under v4 and two under v3 and under the default configuration.
 
 use twitter_text::parse;
-use twitter_text_config::{config_v3, config_v4, default, Configuration};
+use twitter_text_config::{Configuration, config_v3, config_v4, default};
 
 fn weighted_length(config: &Configuration, text: &str) -> i32 {
     parse(text, config, false).weighted_length

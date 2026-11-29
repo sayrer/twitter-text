@@ -63,11 +63,11 @@ pub fn try_parse_emoji(input: &str) -> Option<(&str, usize)> {
             if c == '\u{fe0f}' {
                 consumed += c.len_utf8();
                 // Now must have 20E3
-                if let Some(c2) = rest_chars.next() {
-                    if c2 == '\u{20e3}' {
-                        consumed += c2.len_utf8();
-                        return Some((&input[..consumed], consumed));
-                    }
+                if let Some(c2) = rest_chars.next()
+                    && c2 == '\u{20e3}'
+                {
+                    consumed += c2.len_utf8();
+                    return Some((&input[..consumed], consumed));
                 }
                 // Had FE0F but not 20E3, not an emoji keycap
                 return None;
