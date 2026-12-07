@@ -243,6 +243,17 @@ tests:
         validRangeStart: 0
         validRangeEnd: 13
 
+    - description: "Regular Tweet with url without protocol"
+      text: "Hi test.com"
+      expected:
+        weightedLength: 26
+        valid: true
+        permillage: 92
+        displayRangeStart: 0
+        displayRangeEnd: 10
+        validRangeStart: 0
+        validRangeEnd: 10
+
     - description: "Long tweet, overflow at char index 280"
       text: "285 chars-xxxxxxxxxx-xxxxxxxxxx-xxxxxxxxxx-xxxxxxxxxx-xxxxxxxxxx-xxxxxxxxxx-xxxxxxxxxx-xxxxxxxxxx-xxxxxxxxxx-xxxxxxxxxx-xxxxxxxxxx-xxxxxxxxxx-xxxxxxxxxx-xxxxxxxxxx-xxxxxxxxxx-xxxxxxxxxx-xxxxxxxxxx-xxxxxxxxxx-xxxxxxxxxx-xxxxxxxxxx-xxxxxxxxxx-xxxxxxxxxx-xxxxxxxxxx-xxxxxxxxxx-xxxxxxxxxx-"
       expected:
@@ -463,6 +474,17 @@ tests:
         displayRangeEnd: 13
         validRangeStart: 0
         validRangeEnd: 13
+
+    - description: "Regular Tweet with url without protocol"
+      text: "Hi test.com"
+      expected:
+        weightedLength: 26
+        valid: true
+        permillage: 92
+        displayRangeStart: 0
+        displayRangeEnd: 10
+        validRangeStart: 0
+        validRangeEnd: 10
 
     - description: "Long tweet, overflow at char index 280"
       text: "285 chars-xxxxxxxxxx-xxxxxxxxxx-xxxxxxxxxx-xxxxxxxxxx-xxxxxxxxxx-xxxxxxxxxx-xxxxxxxxxx-xxxxxxxxxx-xxxxxxxxxx-xxxxxxxxxx-xxxxxxxxxx-xxxxxxxxxx-xxxxxxxxxx-xxxxxxxxxx-xxxxxxxxxx-xxxxxxxxxx-xxxxxxxxxx-xxxxxxxxxx-xxxxxxxxxx-xxxxxxxxxx-xxxxxxxxxx-xxxxxxxxxx-xxxxxxxxxx-xxxxxxxxxx-xxxxxxxxxx-"
