@@ -1,0 +1,99 @@
+name: Audit
+
+# Dependency vulnerability gate. Kept separate from the Rust workflow because it
+# needs neither a Bazel toolchain nor a compile of the workspace, and should be
+# readable as its own pass/fail signal.
+#
+# WHAT THIS GATES: every crate in every committed Cargo.lock, checked against the
+# RustSec advisory database. A Cargo.lock enumerates the FULL transitive graph, not
+# just direct dependencies, so this covers crates nothing in the tree names directly.
+#
+# WHY A SCHEDULE AND NOT JUST push/pull_request: advisories are published against
+# code that has not changed. A push-only gate learns about a vulnerable crate the
+# next time someone happens to touch the repo. The nightly run is the point of this
+# job; the push/PR triggers stop a bad dependency from landing in the first place.
+#
+# WHY NO THIRD-PARTY ACTION: rustsec/audit-check or taiki-e/install-action would each
+# add a supply-chain dependency to the job whose purpose is auditing the supply chain.
+# This uses only actions/checkout and actions/cache, pinned by commit, and installs
+# cargo-audit from crates.io at a pinned version with --locked.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  # GitHub cron is UTC and does not observe DST.
+  schedule:
+    - cron: '15 9 * * *'
+  workflow_dispatch:
+
+concurrency:
+  # On a PR, a newer commit makes the previous run irrelevant. On main, every commit
+  # keeps its own verdict.
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+permissions:
+  contents: read
+
+env:
+  # Matches RUST_VERSION in MODULE.bazel.
+  RUST_VERSION: 1.100.1
+  # Pinned deliberately. cargo-audit's output format and its warning-vs-vulnerability
+  # classification both change between releases, so an unpinned install means this job
+  # can start failing because cargo-audit shipped, not because a dependency became
+  # vulnerable. Bump it on purpose, and read the changelog when you do.
+  CARGO_AUDIT_VERSION: 0.22.2
+
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      # .cargo/config.toml points the linker at Bazel's hermetic clang, which does
+      # not exist here and would break `cargo install`.
+      - name: Remove Bazel cargo config
+        run: rm -f .cargo/config.toml
+
+      - name: Install pinned Rust
+        run: rustup toolchain install "$RUST_VERSION" --profile minimal
+
+      # Cache the built cargo-audit binary. Building it takes several minutes and the
+      # result only changes when the versions do. The advisory database is deliberately
+      # NOT cached: a stale DB is exactly the failure this job exists to prevent.
+      - name: Cache cargo-audit binary
+        id: cache-audit
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cargo/bin/cargo-audit
+          key: cargo-audit-${{ env.CARGO_AUDIT_VERSION }}-${{ env.RUST_VERSION }}-ubuntu-24.04
+
+      - name: Install cargo-audit
+        if: steps.cache-audit.outputs.cache-hit != 'true'
+        run: |
+          cargo +"$RUST_VERSION" install cargo-audit \
+            --version "$CARGO_AUDIT_VERSION" --locked
+
+      # Vulnerabilities fail the job. Informational warnings (unmaintained crates,
+      # yanked versions) are printed but do not fail: most arrive through transitive
+      # dependencies nobody here can act on, and a gate that cannot be made green is a
+      # gate people learn to ignore.
+      #
+      # The lockfiles:
+      #   rust/Cargo.lock               the Cargo workspace (what crates.io users get)
+      #   3rdparty/Cargo.lock           crates_vendor, i.e. what Bazel actually builds
+      #   3rdparty/cxxbridge/Cargo.lock the cxxbridge code generator used by the C++ bindings
+      #   benchmark/rust/Cargo.lock     the benchmarks
+      - name: cargo audit
+        run: |
+          cargo +"$RUST_VERSION" audit --version
+          status=0
+          for lock in rust/Cargo.lock 3rdparty/Cargo.lock 3rdparty/cxxbridge/Cargo.lock benchmark/rust/Cargo.lock; do
+            echo "::group::$lock"
+            cargo +"$RUST_VERSION" audit --file "$lock" || status=1
+            echo "::endgroup::"
+          done
+          exit $status
