@@ -1016,7 +1016,7 @@ impl<'a> Extract<'a> for ValidatingExtractor<'a> {
                 metrics.weighted_count += self.config.default_weight;
                 start_index += metrics.scan(iter.by_ref(), entity.end(), TrackAction::Emoji);
             } else {
-                let action = if r == Rule::url {
+                let action = if r == Rule::url || r == Rule::url_without_protocol {
                     TrackAction::Url
                 } else {
                     TrackAction::Text
