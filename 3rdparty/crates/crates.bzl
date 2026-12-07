@@ -336,7 +336,7 @@ _NORMAL_DEPENDENCIES = {
             "proc-macro-error": Label("@twitter_text//proc-macro-error-1.0.4"),
             "pyo3": Label("@twitter_text//pyo3-0.30.1"),
             "serde": Label("@twitter_text//serde-1.0.229"),
-            "serde_json": Label("@twitter_text//serde_json-1.0.154"),
+            "serde_json": Label("@twitter_text//serde_json-1.0.157"),
             "serde_yaml_ng": Label("@twitter_text//serde_yaml_ng-0.10.0"),
             "unicode-normalization": Label("@twitter_text//unicode-normalization-0.1.26"),
             "wasm-bindgen": Label("@twitter_text//wasm-bindgen-0.2.121"),
@@ -1677,12 +1677,12 @@ def crate_repositories():
 
     maybe(
         http_archive,
-        name = "twitter_text__serde_json-1.0.154",
-        sha256 = "e7e9cc8b1b85264074fbcc02a88680c4096b1e47df8f739dceb03bf482f04bd6",
+        name = "twitter_text__serde_json-1.0.157",
+        sha256 = "debc07d7854b58dfc9e9b75c1ed833dbc8fa7e5a1458fc0c7e33d217567eb9cc",
         type = "tar.gz",
-        urls = ["https://static.crates.io/crates/serde_json/1.0.154/download"],
-        strip_prefix = "serde_json-1.0.154",
-        build_file = Label("//3rdparty/crates:BUILD.serde_json-1.0.154.bazel"),
+        urls = ["https://static.crates.io/crates/serde_json/1.0.157/download"],
+        strip_prefix = "serde_json-1.0.157",
+        build_file = Label("//3rdparty/crates:BUILD.serde_json-1.0.157.bazel"),
     )
 
     maybe(
@@ -2157,7 +2157,7 @@ def crate_repositories():
         struct(repo = "twitter_text__pyo3-macros-0.30.1", is_dev_dep = False),
         struct(repo = "twitter_text__serde-1.0.229", is_dev_dep = False),
         struct(repo = "twitter_text__serde_derive-1.0.229", is_dev_dep = False),
-        struct(repo = "twitter_text__serde_json-1.0.154", is_dev_dep = False),
+        struct(repo = "twitter_text__serde_json-1.0.157", is_dev_dep = False),
         struct(repo = "twitter_text__serde_yaml_ng-0.10.0", is_dev_dep = False),
         struct(repo = "twitter_text__unicode-normalization-0.1.26", is_dev_dep = False),
         struct(repo = "twitter_text__wasm-bindgen-0.2.121", is_dev_dep = False),
