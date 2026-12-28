@@ -17,9 +17,8 @@
 """
 
 load("@bazel_skylib//lib:selects.bzl", "selects")
-load("@bazel_tools//tools/build_defs/repo:http.bzl", "http_archive")
 load("@bazel_tools//tools/build_defs/repo:utils.bzl", "maybe")
-load("@rules_rust//crate_universe:defs.bzl", "crates_vendor_remote_repository")
+load("@rules_rust//crate_universe:defs.bzl", "crate_archive", "crates_vendor_remote_repository")
 
 ###############################################################################
 # MACROS API
@@ -322,20 +321,20 @@ _NORMAL_DEPENDENCIES = {
             "clap": Label("@twitter_text//clap-4.6.10"),
             "cxx": Label("@twitter_text//cxx-1.0.205"),
             "emojis": Label("@twitter_text//emojis-0.9.1"),
-            "gungraun": Label("@twitter_text//gungraun-0.20.1"),
+            "gungraun": Label("@twitter_text//gungraun-0.20.2"),
             "idna": Label("@twitter_text//idna-1.1.0"),
             "js-sys": Label("@twitter_text//js-sys-0.3.98"),
             "lazy_static": Label("@twitter_text//lazy_static-1.5.1"),
-            "libc": Label("@twitter_text//libc-0.2.191"),
+            "libc": Label("@twitter_text//libc-0.2.192"),
             "log": Label("@twitter_text//log-0.4.35"),
-            "magnus": Label("@twitter_text//magnus-0.9.4"),
-            "memchr": Label("@twitter_text//memchr-2.8.3"),
+            "magnus": Label("@twitter_text//magnus-0.9.5"),
+            "memchr": Label("@twitter_text//memchr-2.8.4"),
             "nom": Label("@twitter_text//nom-8.0.0"),
             "pest": Label("@twitter_text//pest-2.9.7"),
             "phf": Label("@twitter_text//phf-0.14.0"),
             "proc-macro-error": Label("@twitter_text//proc-macro-error-1.0.4"),
             "pyo3": Label("@twitter_text//pyo3-0.30.1"),
-            "serde": Label("@twitter_text//serde-1.0.229"),
+            "serde": Label("@twitter_text//serde-1.0.230"),
             "serde_json": Label("@twitter_text//serde_json-1.0.157"),
             "serde_yaml_ng": Label("@twitter_text//serde_yaml_ng-0.10.0"),
             "unicode-normalization": Label("@twitter_text//unicode-normalization-0.1.26"),
@@ -366,13 +365,15 @@ _PROC_MACRO_DEPENDENCIES = {
         _COMMON_CONDITION: {
             "pest_derive": Label("@twitter_text//pest_derive-2.9.7"),
             "pyo3-macros": Label("@twitter_text//pyo3-macros-0.30.1"),
-            "serde_derive": Label("@twitter_text//serde_derive-1.0.229"),
+            "serde_derive": Label("@twitter_text//serde_derive-1.0.230"),
         },
     },
 }
 
 _PROC_MACRO_ALIASES = {
     "": {
+        _COMMON_CONDITION: {
+        },
     },
 }
 
@@ -486,8 +487,9 @@ def crate_repositories():
         crates_module = Label("//3rdparty/crates:crates.bzl"),
     )
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__aho-corasick-1.1.5",
+        read_manifest = False,
         sha256 = "c982642fa9e8606056828ee9a8505737230110bb1099153c79efe865c59d12ba",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/aho-corasick/1.1.5/download"],
@@ -496,58 +498,64 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
-        name = "twitter_text__anstream-1.0.0",
-        sha256 = "824a212faf96e9acacdbd09febd34438f8f711fb84e09a8916013cd7815ca28d",
+        crate_archive,
+        name = "twitter_text__anstream-1.0.1",
+        read_manifest = False,
+        sha256 = "85c097ce94629611e0a15ef1078a2fe2ce3b4a0f4b44708e85eeb09dd5f188eb",
         type = "tar.gz",
-        urls = ["https://static.crates.io/crates/anstream/1.0.0/download"],
-        strip_prefix = "anstream-1.0.0",
-        build_file = Label("//3rdparty/crates:BUILD.anstream-1.0.0.bazel"),
+        urls = ["https://static.crates.io/crates/anstream/1.0.1/download"],
+        strip_prefix = "anstream-1.0.1",
+        build_file = Label("//3rdparty/crates:BUILD.anstream-1.0.1.bazel"),
     )
 
     maybe(
-        http_archive,
-        name = "twitter_text__anstyle-1.0.14",
-        sha256 = "940b3a0ca603d1eade50a4846a2afffd5ef57a9feac2c0e2ec2e14f9ead76000",
+        crate_archive,
+        name = "twitter_text__anstyle-1.0.15",
+        read_manifest = False,
+        sha256 = "6c7a9e344b352bef7873e51ff425c2f90d5aa2a252db2b84289c93ff30beb3d7",
         type = "tar.gz",
-        urls = ["https://static.crates.io/crates/anstyle/1.0.14/download"],
-        strip_prefix = "anstyle-1.0.14",
-        build_file = Label("//3rdparty/crates:BUILD.anstyle-1.0.14.bazel"),
+        urls = ["https://static.crates.io/crates/anstyle/1.0.15/download"],
+        strip_prefix = "anstyle-1.0.15",
+        build_file = Label("//3rdparty/crates:BUILD.anstyle-1.0.15.bazel"),
     )
 
     maybe(
-        http_archive,
-        name = "twitter_text__anstyle-parse-1.0.0",
-        sha256 = "52ce7f38b242319f7cabaa6813055467063ecdc9d355bbb4ce0c68908cd8130e",
+        crate_archive,
+        name = "twitter_text__anstyle-parse-1.0.1",
+        read_manifest = False,
+        sha256 = "a0571a23d2188b4aae7adc1df454cc81d6232cf37674fa717ac119f6c74d0dc1",
         type = "tar.gz",
-        urls = ["https://static.crates.io/crates/anstyle-parse/1.0.0/download"],
-        strip_prefix = "anstyle-parse-1.0.0",
-        build_file = Label("//3rdparty/crates:BUILD.anstyle-parse-1.0.0.bazel"),
+        urls = ["https://static.crates.io/crates/anstyle-parse/1.0.1/download"],
+        strip_prefix = "anstyle-parse-1.0.1",
+        build_file = Label("//3rdparty/crates:BUILD.anstyle-parse-1.0.1.bazel"),
     )
 
     maybe(
-        http_archive,
-        name = "twitter_text__anstyle-query-1.1.5",
-        sha256 = "40c48f72fd53cd289104fc64099abca73db4166ad86ea0b4341abe65af83dadc",
+        crate_archive,
+        name = "twitter_text__anstyle-query-1.1.6",
+        read_manifest = False,
+        sha256 = "76a5cf9d05ffa9c878c447b33b069605e890ebcd36d2761f86367873c2ecaa7f",
         type = "tar.gz",
-        urls = ["https://static.crates.io/crates/anstyle-query/1.1.5/download"],
-        strip_prefix = "anstyle-query-1.1.5",
-        build_file = Label("//3rdparty/crates:BUILD.anstyle-query-1.1.5.bazel"),
+        urls = ["https://static.crates.io/crates/anstyle-query/1.1.6/download"],
+        strip_prefix = "anstyle-query-1.1.6",
+        build_file = Label("//3rdparty/crates:BUILD.anstyle-query-1.1.6.bazel"),
     )
 
     maybe(
-        http_archive,
-        name = "twitter_text__anstyle-wincon-3.0.11",
-        sha256 = "291e6a250ff86cd4a820112fb8898808a366d8f9f58ce16d1f538353ad55747d",
+        crate_archive,
+        name = "twitter_text__anstyle-wincon-3.0.12",
+        read_manifest = False,
+        sha256 = "2c2d00c1b2d84cef823d89d4da02ad8ff1e76c969e029da990b40f16dc834221",
         type = "tar.gz",
-        urls = ["https://static.crates.io/crates/anstyle-wincon/3.0.11/download"],
-        strip_prefix = "anstyle-wincon-3.0.11",
-        build_file = Label("//3rdparty/crates:BUILD.anstyle-wincon-3.0.11.bazel"),
+        urls = ["https://static.crates.io/crates/anstyle-wincon/3.0.12/download"],
+        strip_prefix = "anstyle-wincon-3.0.12",
+        build_file = Label("//3rdparty/crates:BUILD.anstyle-wincon-3.0.12.bazel"),
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__ar_archive_writer-0.5.5",
+        read_manifest = False,
         sha256 = "523e5e187fff36fcb8d1d19ccf0ca4ca43ec3d158316057f66dc6f72716bc5ec",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/ar_archive_writer/0.5.5/download"],
@@ -556,8 +564,9 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__bincode-next-3.1.2",
+        read_manifest = False,
         sha256 = "e289ae0e3dfb546a0670c572b5001be7a8691044731d666f9187e98124285565",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/bincode-next/3.1.2/download"],
@@ -566,8 +575,9 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__bindgen-0.72.1",
+        read_manifest = False,
         sha256 = "993776b509cfb49c750f11b8f07a46fa23e0a1386ffc01fb1e7d343efc387895",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/bindgen/0.72.1/download"],
@@ -576,8 +586,9 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__bitflags-2.13.2",
+        read_manifest = False,
         sha256 = "3ded4057c258ba199e2d26386d3af3780957ecaee6c4ef4041c6b4b8b97c0b06",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/bitflags/2.13.2/download"],
@@ -586,8 +597,9 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__bumpalo-3.20.4",
+        read_manifest = False,
         sha256 = "87a0cf66fd1eb2fb7b822cb78370d82303750809bc6ba855f3f58e517d3238db",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/bumpalo/3.20.4/download"],
@@ -596,18 +608,20 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
-        name = "twitter_text__cc-1.12.0",
-        sha256 = "95e45cf2980b2d467be49a9ed942c9179b701063a7ca3d037de7ee9bd67f8d66",
+        crate_archive,
+        name = "twitter_text__cc-1.16.0",
+        read_manifest = False,
+        sha256 = "7739e4728d64ba8d226aaa7b43327ae0f9c96845bd55e846e2611132900b3be4",
         type = "tar.gz",
-        urls = ["https://static.crates.io/crates/cc/1.12.0/download"],
-        strip_prefix = "cc-1.12.0",
-        build_file = Label("//3rdparty/crates:BUILD.cc-1.12.0.bazel"),
+        urls = ["https://static.crates.io/crates/cc/1.16.0/download"],
+        strip_prefix = "cc-1.16.0",
+        build_file = Label("//3rdparty/crates:BUILD.cc-1.16.0.bazel"),
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__cexpr-0.6.0",
+        read_manifest = False,
         sha256 = "6fac387a98bb7c37292057cffc56d62ecb629900026402633ae9160df93a8766",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/cexpr/0.6.0/download"],
@@ -616,8 +630,9 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__cfg-if-1.0.5",
+        read_manifest = False,
         sha256 = "4e7648175b45a9a48536d676f68d918270699102aa8dab5496df06904c914600",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/cfg-if/1.0.5/download"],
@@ -626,8 +641,9 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__cfg_aliases-0.2.2",
+        read_manifest = False,
         sha256 = "f079e83a288787bcd14a6aea84cee5c87a67c5a3e660c30f557a3d24761b3527",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/cfg_aliases/0.2.2/download"],
@@ -636,8 +652,9 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__clang-sys-1.9.1",
+        read_manifest = False,
         sha256 = "157a8ba7b480713b56f4c09fd13fc3e0a22a5dfab8097ba61cbc5feef950788a",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/clang-sys/1.9.1/download"],
@@ -646,8 +663,9 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__clap-4.6.10",
+        read_manifest = False,
         sha256 = "50066ca966813ca8957ee15361752f19424a8ff620dbe9c8993d9f99d99b04b3",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/clap/4.6.10/download"],
@@ -656,8 +674,9 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__clap_builder-4.6.10",
+        read_manifest = False,
         sha256 = "a0ed97c96ef4efb3cc84e09fa388df4463e7cc3224ec38d7b1d9e45749333590",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/clap_builder/4.6.10/download"],
@@ -666,8 +685,9 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__clap_lex-1.1.2",
+        read_manifest = False,
         sha256 = "e0921b3876b3a1df8a1c9f912e7f94342458022c2e84288015893d83c4d62a79",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/clap_lex/1.1.2/download"],
@@ -676,8 +696,9 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__codespan-reporting-0.13.1",
+        read_manifest = False,
         sha256 = "af491d569909a7e4dee0ad7db7f5341fef5c614d5b8ec8cf765732aba3cff681",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/codespan-reporting/0.13.1/download"],
@@ -686,18 +707,20 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
-        name = "twitter_text__colorchoice-1.0.5",
-        sha256 = "1d07550c9036bf2ae0c684c4297d503f838287c83c53686d05370d0e139ae570",
+        crate_archive,
+        name = "twitter_text__colorchoice-1.0.6",
+        read_manifest = False,
+        sha256 = "8f7f11958434c85b6efac08f8299dc08bd263184ce080232e2168940cda4368e",
         type = "tar.gz",
-        urls = ["https://static.crates.io/crates/colorchoice/1.0.5/download"],
-        strip_prefix = "colorchoice-1.0.5",
-        build_file = Label("//3rdparty/crates:BUILD.colorchoice-1.0.5.bazel"),
+        urls = ["https://static.crates.io/crates/colorchoice/1.0.6/download"],
+        strip_prefix = "colorchoice-1.0.6",
+        build_file = Label("//3rdparty/crates:BUILD.colorchoice-1.0.6.bazel"),
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__cxx-1.0.205",
+        read_manifest = False,
         sha256 = "c8a02bfeba9074b2bbb39492c9b0908ec854f455a3cccdcde7a1de55e2315e40",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/cxx/1.0.205/download"],
@@ -706,8 +729,9 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__cxx-build-1.0.205",
+        read_manifest = False,
         sha256 = "bbc2ac76997619d2d888b58ad79488f1c835de41ca4dd3dd7082acf4ecb0a50f",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/cxx-build/1.0.205/download"],
@@ -716,8 +740,20 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
+        crate_archive,
+        name = "twitter_text__cxxbridge-cmd-1.0.205",
+        read_manifest = False,
+        sha256 = "54a486ed16a3f2a053fe7f5b98db4c1a59846a23e8cb9e49f9d1bd48830d51a2",
+        type = "tar.gz",
+        urls = ["https://static.crates.io/crates/cxxbridge-cmd/1.0.205/download"],
+        strip_prefix = "cxxbridge-cmd-1.0.205",
+        build_file = Label("//3rdparty/crates:BUILD.cxxbridge-cmd-1.0.205.bazel"),
+    )
+
+    maybe(
+        crate_archive,
         name = "twitter_text__cxxbridge-flags-1.0.205",
+        read_manifest = False,
         sha256 = "c72569be94e2283764d334cd285980b747dbe221e27e315484eb6bcd93fa808a",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/cxxbridge-flags/1.0.205/download"],
@@ -726,8 +762,9 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__cxxbridge-macro-1.0.205",
+        read_manifest = False,
         sha256 = "423e795284a7f7b3f843c956a5322c4bc497b60c2dd1a6339da10313cb18d575",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/cxxbridge-macro/1.0.205/download"],
@@ -736,8 +773,9 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__derive_more-2.1.1",
+        read_manifest = False,
         sha256 = "d751e9e49156b02b44f9c1815bcb94b984cdcc4396ecc32521c739452808b134",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/derive_more/2.1.1/download"],
@@ -746,8 +784,9 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__derive_more-impl-2.1.1",
+        read_manifest = False,
         sha256 = "799a97264921d8623a957f6c3b9011f3b5492f557bbb7a5a19b7fa6d06ba8dcb",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/derive_more-impl/2.1.1/download"],
@@ -756,8 +795,9 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__displaydoc-0.2.7",
+        read_manifest = False,
         sha256 = "c6232dd377dcc64799954cbd3a9bb882e9cdc1308ccd87b1c098f1fb2eaf82a8",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/displaydoc/0.2.7/download"],
@@ -766,8 +806,9 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__either-1.19.0",
+        read_manifest = False,
         sha256 = "0e9c71c2167ca323c882b99918929403426e2373ea17242ff5653e0d5e1058be",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/either/1.19.0/download"],
@@ -776,8 +817,9 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__either-or-both-0.3.1",
+        read_manifest = False,
         sha256 = "6717164c227120ba9ddf3e2b32305fc0122741d3ee41a54968eae7573ee01933",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/either-or-both/0.3.1/download"],
@@ -786,8 +828,9 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__emojis-0.9.1",
+        read_manifest = False,
         sha256 = "589871e639330783bc20ad89d32ac1b049e02c273d96c907ca27478c8bc674a2",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/emojis/0.9.1/download"],
@@ -796,8 +839,9 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__equivalent-1.0.3",
+        read_manifest = False,
         sha256 = "00d174d5400e5e8fd687ad1049e2f578285fa914201b1af7e8b112a4546bd826",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/equivalent/1.0.3/download"],
@@ -806,8 +850,9 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__fastrand-2.5.0",
+        read_manifest = False,
         sha256 = "da7c62ceae207dd37ea5b845da6a0696c799f85e97da1ab5b7910be3c1c80223",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/fastrand/2.5.0/download"],
@@ -816,18 +861,20 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
-        name = "twitter_text__find-msvc-tools-0.1.16",
-        sha256 = "3e44f110d1777dc6559a51e7d45083945ded4f1bf3305494350f693b6d20b9c8",
+        crate_archive,
+        name = "twitter_text__find-msvc-tools-0.1.18",
+        read_manifest = False,
+        sha256 = "4bdf85a5bc8b49a7a104626cda0d7687a65acf630529b5486b88f92a0d1160c1",
         type = "tar.gz",
-        urls = ["https://static.crates.io/crates/find-msvc-tools/0.1.16/download"],
-        strip_prefix = "find-msvc-tools-0.1.16",
-        build_file = Label("//3rdparty/crates:BUILD.find-msvc-tools-0.1.16.bazel"),
+        urls = ["https://static.crates.io/crates/find-msvc-tools/0.1.18/download"],
+        strip_prefix = "find-msvc-tools-0.1.18",
+        build_file = Label("//3rdparty/crates:BUILD.find-msvc-tools-0.1.18.bazel"),
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__foldhash-0.2.0",
+        read_manifest = False,
         sha256 = "77ce24cb58228fbb8aa041425bb1050850ac19177686ea6e0f41a70416f56fdb",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/foldhash/0.2.0/download"],
@@ -836,8 +883,9 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__futures-core-0.3.34",
+        read_manifest = False,
         sha256 = "92d699e522242e69e3003b94ecc1f960f3a5e015aa7c5d7486e65ad01dd94f5e",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/futures-core/0.3.34/download"],
@@ -846,8 +894,9 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__futures-task-0.3.34",
+        read_manifest = False,
         sha256 = "cd417de3d1d015fc3bfd2b1ea46dfc7bab72ef86f1cc7cc9c78e728b34a6d1fd",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/futures-task/0.3.34/download"],
@@ -856,8 +905,9 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__futures-util-0.3.34",
+        read_manifest = False,
         sha256 = "0d50a92467f8ba5dd6e3ee5d4bd04d73ab2e4e1c44474a0674821dfce14b79bc",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/futures-util/0.3.34/download"],
@@ -866,8 +916,9 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__glob-0.3.4",
+        read_manifest = False,
         sha256 = "e4eba85ea1d0a966a983acd07deee566e67395d2d96b6fb39e62b5a833f1eb0b",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/glob/0.3.4/download"],
@@ -876,18 +927,20 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
-        name = "twitter_text__gungraun-0.20.1",
-        sha256 = "567eb0538f181f11abc51c5f57ade9e14cfbb1177443da39ac8eafb4e66e4cab",
+        crate_archive,
+        name = "twitter_text__gungraun-0.20.2",
+        read_manifest = False,
+        sha256 = "1687599398f5c59d0308c1862d375c86af78e1d83987ff8e753d3fa169c92fa8",
         type = "tar.gz",
-        urls = ["https://static.crates.io/crates/gungraun/0.20.1/download"],
-        strip_prefix = "gungraun-0.20.1",
-        build_file = Label("//3rdparty/crates:BUILD.gungraun-0.20.1.bazel"),
+        urls = ["https://static.crates.io/crates/gungraun/0.20.2/download"],
+        strip_prefix = "gungraun-0.20.2",
+        build_file = Label("//3rdparty/crates:BUILD.gungraun-0.20.2.bazel"),
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__gungraun-common-0.1.0",
+        read_manifest = False,
         sha256 = "bc270ba55639babb5806b62d4bfbc35e15ca15791e3ec00c7b92b39c62a9d8eb",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/gungraun-common/0.1.0/download"],
@@ -896,28 +949,31 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
-        name = "twitter_text__gungraun-macros-0.10.1",
-        sha256 = "92fff1f80eb96bbc641fcc020ebb2dcd8b646ea1583e5356535ca8779621d854",
+        crate_archive,
+        name = "twitter_text__gungraun-macros-0.10.2",
+        read_manifest = False,
+        sha256 = "e5fa05ea62ce874bc7a09c5cae3ce0979d3e9e0b79a829900904926f8ef079bd",
         type = "tar.gz",
-        urls = ["https://static.crates.io/crates/gungraun-macros/0.10.1/download"],
-        strip_prefix = "gungraun-macros-0.10.1",
-        build_file = Label("//3rdparty/crates:BUILD.gungraun-macros-0.10.1.bazel"),
+        urls = ["https://static.crates.io/crates/gungraun-macros/0.10.2/download"],
+        strip_prefix = "gungraun-macros-0.10.2",
+        build_file = Label("//3rdparty/crates:BUILD.gungraun-macros-0.10.2.bazel"),
     )
 
     maybe(
-        http_archive,
-        name = "twitter_text__gungraun-runner-0.20.1",
-        sha256 = "ddce5549f1001ba4682a8cb0ae27e49d61327c746db6934f3386a03154cd125f",
+        crate_archive,
+        name = "twitter_text__gungraun-runner-0.20.2",
+        read_manifest = False,
+        sha256 = "03a8014b32d3147ea76769f1910a57fbb66a105fa53ba3b7af1598938d401c9f",
         type = "tar.gz",
-        urls = ["https://static.crates.io/crates/gungraun-runner/0.20.1/download"],
-        strip_prefix = "gungraun-runner-0.20.1",
-        build_file = Label("//3rdparty/crates:BUILD.gungraun-runner-0.20.1.bazel"),
+        urls = ["https://static.crates.io/crates/gungraun-runner/0.20.2/download"],
+        strip_prefix = "gungraun-runner-0.20.2",
+        build_file = Label("//3rdparty/crates:BUILD.gungraun-runner-0.20.2.bazel"),
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__hashbrown-0.17.2",
+        read_manifest = False,
         sha256 = "735eaa21a6a5ffb2e84362faaeb90c05ba8e19797ca30428478cb6ea3a4921bc",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/hashbrown/0.17.2/download"],
@@ -926,8 +982,9 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__heck-0.5.0",
+        read_manifest = False,
         sha256 = "2304e00983f87ffb38b55b444b5e3b60a884b5d30c0fca7d82fe33449bbe55ea",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/heck/0.5.0/download"],
@@ -936,8 +993,9 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__icu_collections-2.4.0",
+        read_manifest = False,
         sha256 = "fe090a42a0d3140fed8c63263ed1fecc02422cb2f4bfe55cd8de2de1b8e105dd",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/icu_collections/2.4.0/download"],
@@ -946,8 +1004,9 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__icu_locale_core-2.4.0",
+        read_manifest = False,
         sha256 = "25d29b57c17c6528d0dc4c2141cfa2d08200465acb537a3909c8b9b8a4a984c0",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/icu_locale_core/2.4.0/download"],
@@ -956,8 +1015,9 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__icu_normalizer-2.4.0",
+        read_manifest = False,
         sha256 = "404a3b8c486f205c87fe7f23ab6894d84a4ad76d6e4671ae1981ba7def87c599",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/icu_normalizer/2.4.0/download"],
@@ -966,8 +1026,9 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__icu_normalizer_data-2.4.0",
+        read_manifest = False,
         sha256 = "20f0088bfb7441f7a37fa0c9e20cb1e9cba1cac6b9ce8cd2a6dc44294f8e8cbc",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/icu_normalizer_data/2.4.0/download"],
@@ -976,8 +1037,9 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__icu_properties-2.4.0",
+        read_manifest = False,
         sha256 = "2ea83d991c56158f7cf898bf86436c1dfe7c07ee82fe88951f2695c9f37a379f",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/icu_properties/2.4.0/download"],
@@ -986,8 +1048,9 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__icu_properties_data-2.4.0",
+        read_manifest = False,
         sha256 = "b98f29af82d02b163fe50161388350e743bb3107cc8e8c2f7314cb505faddfcf",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/icu_properties_data/2.4.0/download"],
@@ -996,8 +1059,9 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__icu_provider-2.4.0",
+        read_manifest = False,
         sha256 = "413099315636c588ee8f011190b329b971a09a8fae9d157e01dcae8379468514",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/icu_provider/2.4.0/download"],
@@ -1006,8 +1070,9 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__idna-1.1.0",
+        read_manifest = False,
         sha256 = "3b0875f23caa03898994f6ddc501886a45c7d3d62d04d2d90788d47be1b1e4de",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/idna/1.1.0/download"],
@@ -1016,8 +1081,9 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__idna_adapter-1.2.2",
+        read_manifest = False,
         sha256 = "cb68373c0d6620ef8105e855e7745e18b0d00d3bdb07fb532e434244cdb9a714",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/idna_adapter/1.2.2/download"],
@@ -1026,18 +1092,20 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
-        name = "twitter_text__indexmap-2.14.2",
-        sha256 = "cc4e190f5d26ca7051642629da2c52fc03bde85a03197c99408dcd291734c855",
+        crate_archive,
+        name = "twitter_text__indexmap-2.15.0",
+        read_manifest = False,
+        sha256 = "79f7d9f3c5adb32b20c91a75e49ba642d67cf8a0c3df7432e685f2bfefa14b78",
         type = "tar.gz",
-        urls = ["https://static.crates.io/crates/indexmap/2.14.2/download"],
-        strip_prefix = "indexmap-2.14.2",
-        build_file = Label("//3rdparty/crates:BUILD.indexmap-2.14.2.bazel"),
+        urls = ["https://static.crates.io/crates/indexmap/2.15.0/download"],
+        strip_prefix = "indexmap-2.15.0",
+        build_file = Label("//3rdparty/crates:BUILD.indexmap-2.15.0.bazel"),
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__is_terminal_polyfill-1.70.2",
+        read_manifest = False,
         sha256 = "a6cb138bb79a146c1bd460005623e142ef0181e3d0219cb493e02f7d08a35695",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/is_terminal_polyfill/1.70.2/download"],
@@ -1046,8 +1114,9 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__itertools-0.13.0",
+        read_manifest = False,
         sha256 = "413ee7dfc52ee1a4949ceeb7dbc8a33f2d6c088194d9f922fb8318faf1f01186",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/itertools/0.13.0/download"],
@@ -1056,8 +1125,9 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__itoa-1.0.19",
+        read_manifest = False,
         sha256 = "3bd1574e617a9a6c1f8f8181bd7e841e1f20e4277607ef28945765188d6284d4",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/itoa/1.0.19/download"],
@@ -1066,8 +1136,9 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__js-sys-0.3.98",
+        read_manifest = False,
         sha256 = "67df7112613f8bfd9150013a0314e196f4800d3201ae742489d999db2f979f08",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/js-sys/0.3.98/download"],
@@ -1076,8 +1147,9 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__lazy_static-1.5.1",
+        read_manifest = False,
         sha256 = "20870f649af7073d53e38067b2a84312175d56ea15217e1b15bc83506ec50afb",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/lazy_static/1.5.1/download"],
@@ -1086,18 +1158,20 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
-        name = "twitter_text__libc-0.2.191",
-        sha256 = "65cd87c9a6d60536580b316ad985726104730a5151c99845f2490428ef91240a",
+        crate_archive,
+        name = "twitter_text__libc-0.2.192",
+        read_manifest = False,
+        sha256 = "8cccbe505377e09edd634cc071be482879f2a2c6e8503a71693da34dba924308",
         type = "tar.gz",
-        urls = ["https://static.crates.io/crates/libc/0.2.191/download"],
-        strip_prefix = "libc-0.2.191",
-        build_file = Label("//3rdparty/crates:BUILD.libc-0.2.191.bazel"),
+        urls = ["https://static.crates.io/crates/libc/0.2.192/download"],
+        strip_prefix = "libc-0.2.192",
+        build_file = Label("//3rdparty/crates:BUILD.libc-0.2.192.bazel"),
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__libloading-0.8.9",
+        read_manifest = False,
         sha256 = "d7c4b02199fee7c5d21a5ae7d8cfa79a6ef5bb2fc834d6e9058e89c825efdc55",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/libloading/0.8.9/download"],
@@ -1106,8 +1180,9 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__link-cplusplus-1.0.12",
+        read_manifest = False,
         sha256 = "7f78c730aaa7d0b9336a299029ea49f9ee53b0ed06e9202e8cb7db9bae7b8c82",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/link-cplusplus/1.0.12/download"],
@@ -1116,8 +1191,9 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__litemap-0.8.3",
+        read_manifest = False,
         sha256 = "47d9d19d1d6efa0109d2f65ff4c85cddd50bd572e5a00127ab10987290bcefae",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/litemap/0.8.3/download"],
@@ -1126,8 +1202,9 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__log-0.4.35",
+        read_manifest = False,
         sha256 = "5d15f86d12da44cd8d4ec3c73984537eb7f4cadcb9776a575a0a8a05ca11005c",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/log/0.4.35/download"],
@@ -1136,18 +1213,20 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
-        name = "twitter_text__magnus-0.9.4",
-        sha256 = "3c5f2dd2017d172e2fde9969a35f10f1374a4dd79b37a17f1847f83201883de7",
+        crate_archive,
+        name = "twitter_text__magnus-0.9.5",
+        read_manifest = False,
+        sha256 = "f5cb4c6226d714965aed0d021568f881258209b3002ee86a4ef362aebb0518e0",
         type = "tar.gz",
-        urls = ["https://static.crates.io/crates/magnus/0.9.4/download"],
-        strip_prefix = "magnus-0.9.4",
-        build_file = Label("//3rdparty/crates:BUILD.magnus-0.9.4.bazel"),
+        urls = ["https://static.crates.io/crates/magnus/0.9.5/download"],
+        strip_prefix = "magnus-0.9.5",
+        build_file = Label("//3rdparty/crates:BUILD.magnus-0.9.5.bazel"),
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__magnus-macros-0.9.1",
+        read_manifest = False,
         sha256 = "9dafde2eeb66f090e0f326112323eb8324b12cb32b5d1210e541d3df6b0ce77e",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/magnus-macros/0.9.1/download"],
@@ -1156,18 +1235,20 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
-        name = "twitter_text__memchr-2.8.3",
-        sha256 = "cf8baf1c55e62ffcace7a9f06f4bd9cd3f0c4beb022d3b367256b91b87513d98",
+        crate_archive,
+        name = "twitter_text__memchr-2.8.4",
+        read_manifest = False,
+        sha256 = "4566d79b1fa17cb1520b5ec00f8d8865b2121b8e2e27a6ebbac504f45d86eb36",
         type = "tar.gz",
-        urls = ["https://static.crates.io/crates/memchr/2.8.3/download"],
-        strip_prefix = "memchr-2.8.3",
-        build_file = Label("//3rdparty/crates:BUILD.memchr-2.8.3.bazel"),
+        urls = ["https://static.crates.io/crates/memchr/2.8.4/download"],
+        strip_prefix = "memchr-2.8.4",
+        build_file = Label("//3rdparty/crates:BUILD.memchr-2.8.4.bazel"),
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__minimal-lexical-0.2.1",
+        read_manifest = False,
         sha256 = "68354c5c6bd36d73ff3feceb05efa59b6acb7626617f4962be322a825e61f79a",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/minimal-lexical/0.2.1/download"],
@@ -1176,8 +1257,9 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__nix-0.32.0",
+        read_manifest = False,
         sha256 = "77730ed34f01f4990cb2ea67fec715ecebc6fab9a6396cf83c5529b13f581bdc",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/nix/0.32.0/download"],
@@ -1186,8 +1268,9 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__nom-7.1.3",
+        read_manifest = False,
         sha256 = "d273983c5a657a70a3e8f2a01329822f3b8c8172b73826411a55751e404a0a4a",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/nom/7.1.3/download"],
@@ -1196,8 +1279,9 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__nom-8.0.0",
+        read_manifest = False,
         sha256 = "df9761775871bdef83bee530e60050f7e54b1105350d6884eb0fb4f46c2f9405",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/nom/8.0.0/download"],
@@ -1206,8 +1290,9 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__object-0.39.1",
+        read_manifest = False,
         sha256 = "2e5a6c098c7a3b6547378093f5cc30bc54fd361ce711e05293a5cc589562739b",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/object/0.39.1/download"],
@@ -1216,8 +1301,9 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__once_cell-1.21.4",
+        read_manifest = False,
         sha256 = "9f7c3e4beb33f85d45ae3e3a1792185706c8e16d043238c593331cc7cd313b50",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/once_cell/1.21.4/download"],
@@ -1226,8 +1312,9 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__once_cell_polyfill-1.70.2",
+        read_manifest = False,
         sha256 = "384b8ab6d37215f3c5301a95a4accb5d64aa607f1fcb26a11b5303878451b4fe",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/once_cell_polyfill/1.70.2/download"],
@@ -1236,18 +1323,20 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
-        name = "twitter_text__pastey-0.2.3",
-        sha256 = "2ee67f1008b1ba2321834326597b8e186293b049a023cdef258527550b9935b4",
+        crate_archive,
+        name = "twitter_text__pastey-0.2.4",
+        read_manifest = False,
+        sha256 = "7a28d003a040eac4d70a6c40185593e79451f27a6e870dcdfb90b53fa7b2083b",
         type = "tar.gz",
-        urls = ["https://static.crates.io/crates/pastey/0.2.3/download"],
-        strip_prefix = "pastey-0.2.3",
-        build_file = Label("//3rdparty/crates:BUILD.pastey-0.2.3.bazel"),
+        urls = ["https://static.crates.io/crates/pastey/0.2.4/download"],
+        strip_prefix = "pastey-0.2.4",
+        build_file = Label("//3rdparty/crates:BUILD.pastey-0.2.4.bazel"),
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__pest-2.9.7",
+        read_manifest = False,
         sha256 = "44cf434b793f79ab490e99ae3b2f9acce4ef02cdac3eee541a69de78c1aadd7c",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/pest/2.9.7/download"],
@@ -1256,8 +1345,9 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__pest_derive-2.9.7",
+        read_manifest = False,
         sha256 = "082f5f21b49230a02b9ee78a8a39d5771fd0ed6dc4d88ecc9fd583cb781e5751",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/pest_derive/2.9.7/download"],
@@ -1266,8 +1356,9 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__pest_generator-2.9.7",
+        read_manifest = False,
         sha256 = "5e4725db179c5bc5ea719d3312ce518f4b70d368139d630f4c9309d9117a3ac1",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/pest_generator/2.9.7/download"],
@@ -1276,8 +1367,9 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__pest_meta-2.9.7",
+        read_manifest = False,
         sha256 = "8363b5d48f0960fc3db68b1c8aa0bdc1a370d465a8c74287172ed5093a4cf293",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/pest_meta/2.9.7/download"],
@@ -1286,8 +1378,9 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__pest_stack_guard-1.0.1",
+        read_manifest = False,
         sha256 = "9ac6154fd4418b8f0b82532c59c26f303f9ca59a64c883e8ce3971fd82733439",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/pest_stack_guard/1.0.1/download"],
@@ -1296,8 +1389,9 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__phf-0.13.1",
+        read_manifest = False,
         sha256 = "c1562dc717473dbaa4c1f85a36410e03c047b2e7df7f45ee938fbef64ae7fadf",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/phf/0.13.1/download"],
@@ -1306,8 +1400,9 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__phf-0.14.0",
+        read_manifest = False,
         sha256 = "010378780309880b08997fae13be7834dba947d36393bd372f2b1556deb2a2f6",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/phf/0.14.0/download"],
@@ -1316,8 +1411,9 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__phf_generator-0.14.0",
+        read_manifest = False,
         sha256 = "aeb62e0959d5a1bebc965f4d15d9e2b7cea002b6b0f5ba8cde6cc26738467100",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/phf_generator/0.14.0/download"],
@@ -1326,8 +1422,9 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__phf_macros-0.14.0",
+        read_manifest = False,
         sha256 = "5fa8d0ca26d424d27630da600c6624696e7dec8bf7b3b492b383c5dc49e5e085",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/phf_macros/0.14.0/download"],
@@ -1336,8 +1433,9 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__phf_shared-0.13.1",
+        read_manifest = False,
         sha256 = "e57fef6bc5981e38c2ce2d63bfa546861309f875b8a75f092d1d54ae2d64f266",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/phf_shared/0.13.1/download"],
@@ -1346,8 +1444,9 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__phf_shared-0.14.0",
+        read_manifest = False,
         sha256 = "c6fd9027e2d9319be6349febd1db4e8d02aa544921200c9b777720ac34a3aa89",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/phf_shared/0.14.0/download"],
@@ -1356,18 +1455,20 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
-        name = "twitter_text__pin-project-lite-0.2.18",
-        sha256 = "c938015719552d665fd0553b90d96cd7ff58e83e4c061ca99e6bb78865a72752",
+        crate_archive,
+        name = "twitter_text__pin-project-lite-0.2.19",
+        read_manifest = False,
+        sha256 = "f120c8d5021b34abd2f2ffd7ee96687cbcd6c54a3e68d86b6169f4a5cd480ffe",
         type = "tar.gz",
-        urls = ["https://static.crates.io/crates/pin-project-lite/0.2.18/download"],
-        strip_prefix = "pin-project-lite-0.2.18",
-        build_file = Label("//3rdparty/crates:BUILD.pin-project-lite-0.2.18.bazel"),
+        urls = ["https://static.crates.io/crates/pin-project-lite/0.2.19/download"],
+        strip_prefix = "pin-project-lite-0.2.19",
+        build_file = Label("//3rdparty/crates:BUILD.pin-project-lite-0.2.19.bazel"),
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__portable-atomic-1.15.0",
+        read_manifest = False,
         sha256 = "05c8b63e8d9609db387f0324918f81d68fe27748f084ef092fb35954d0539a85",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/portable-atomic/1.15.0/download"],
@@ -1376,8 +1477,9 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__potential_utf-0.1.6",
+        read_manifest = False,
         sha256 = "d83eb9bc6d8e5cf568e7a1101d60ee05e81ed50ea106026f3d18deeb046d7661",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/potential_utf/0.1.6/download"],
@@ -1386,8 +1488,9 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__proc-macro-error-1.0.4",
+        read_manifest = False,
         sha256 = "da25490ff9892aab3fcf7c36f08cfb902dd3e71ca0f9f9517bea02a73a5ce38c",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/proc-macro-error/1.0.4/download"],
@@ -1396,8 +1499,9 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__proc-macro-error-attr-1.0.4",
+        read_manifest = False,
         sha256 = "a1be40180e52ecc98ad80b184934baf3d0d29f979574e439af5a55274b35f869",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/proc-macro-error-attr/1.0.4/download"],
@@ -1406,38 +1510,42 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
-        name = "twitter_text__proc-macro-error-attr3-3.1.1",
-        sha256 = "9e564d14133360e1ae169ffde5da25881b5fa47261665b8e5713c212c27799da",
+        crate_archive,
+        name = "twitter_text__proc-macro-error-attr3-3.2.0",
+        read_manifest = False,
+        sha256 = "2f282be9146e0c1dc515b4034d9d52b0f8907c8f5ef8507399d32798fefbb7d6",
         type = "tar.gz",
-        urls = ["https://static.crates.io/crates/proc-macro-error-attr3/3.1.1/download"],
-        strip_prefix = "proc-macro-error-attr3-3.1.1",
-        build_file = Label("//3rdparty/crates:BUILD.proc-macro-error-attr3-3.1.1.bazel"),
+        urls = ["https://static.crates.io/crates/proc-macro-error-attr3/3.2.0/download"],
+        strip_prefix = "proc-macro-error-attr3-3.2.0",
+        build_file = Label("//3rdparty/crates:BUILD.proc-macro-error-attr3-3.2.0.bazel"),
     )
 
     maybe(
-        http_archive,
-        name = "twitter_text__proc-macro-error3-3.1.1",
-        sha256 = "8f0d4471b3436c22106b21913b1dda531558918ae9b7ec55d58aa84b43552233",
+        crate_archive,
+        name = "twitter_text__proc-macro-error3-3.2.0",
+        read_manifest = False,
+        sha256 = "df42a8ab18a7aeae99b7a536e90d0767c78bf782b2763412531613f7fee23310",
         type = "tar.gz",
-        urls = ["https://static.crates.io/crates/proc-macro-error3/3.1.1/download"],
-        strip_prefix = "proc-macro-error3-3.1.1",
-        build_file = Label("//3rdparty/crates:BUILD.proc-macro-error3-3.1.1.bazel"),
+        urls = ["https://static.crates.io/crates/proc-macro-error3/3.2.0/download"],
+        strip_prefix = "proc-macro-error3-3.2.0",
+        build_file = Label("//3rdparty/crates:BUILD.proc-macro-error3-3.2.0.bazel"),
     )
 
     maybe(
-        http_archive,
-        name = "twitter_text__proc-macro2-1.0.107",
-        sha256 = "985e7ec9bb745e6ce6535b544d84d6cd6f7ad8bd711c398938ae983b91a766d9",
+        crate_archive,
+        name = "twitter_text__proc-macro2-1.0.113",
+        read_manifest = False,
+        sha256 = "00f528c9ee4b908f08eb962dc889d0131b4f10de6eecd9e83c18fbaee1bef229",
         type = "tar.gz",
-        urls = ["https://static.crates.io/crates/proc-macro2/1.0.107/download"],
-        strip_prefix = "proc-macro2-1.0.107",
-        build_file = Label("//3rdparty/crates:BUILD.proc-macro2-1.0.107.bazel"),
+        urls = ["https://static.crates.io/crates/proc-macro2/1.0.113/download"],
+        strip_prefix = "proc-macro2-1.0.113",
+        build_file = Label("//3rdparty/crates:BUILD.proc-macro2-1.0.113.bazel"),
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__psm-0.1.32",
+        read_manifest = False,
         sha256 = "4dcd034599e63b970727f70d79e02d62390a4a84f7c6b827c27c46d5ac3fa622",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/psm/0.1.32/download"],
@@ -1446,8 +1554,9 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__pyo3-0.30.1",
+        read_manifest = False,
         sha256 = "229ca13b8a15bb0d1487b81ab975bfcd97513416499a8312011b6036e42e0de4",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/pyo3/0.30.1/download"],
@@ -1456,8 +1565,9 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__pyo3-build-config-0.30.1",
+        read_manifest = False,
         sha256 = "70130e2b6dd1ee589a8788026a429561ca5c40fa7a2fa7914c2282eddae24700",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/pyo3-build-config/0.30.1/download"],
@@ -1466,8 +1576,9 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__pyo3-ffi-0.30.1",
+        read_manifest = False,
         sha256 = "5e7ff73c555c286d212d4ce7e5fbda845a973c4f61bd5f160f5f2c3c2a04d1c4",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/pyo3-ffi/0.30.1/download"],
@@ -1476,8 +1587,9 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__pyo3-macros-0.30.1",
+        read_manifest = False,
         sha256 = "c46d2e5862c7bb8207e3b639f713dda3c499933444784154c11d013c5a691b60",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/pyo3-macros/0.30.1/download"],
@@ -1486,8 +1598,9 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__pyo3-macros-backend-0.30.1",
+        read_manifest = False,
         sha256 = "38b89f066f2ae72a2aef52d1537ca2fcd104440ebfadee06e97aa90738a25b9b",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/pyo3-macros-backend/0.30.1/download"],
@@ -1496,8 +1609,9 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__quote-1.0.47",
+        read_manifest = False,
         sha256 = "1fbf4db142a473a8d80c26bbf18454ed458bf8d26c8219c331daecfdbd079001",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/quote/1.0.47/download"],
@@ -1506,8 +1620,9 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__rapidhash-4.5.1",
+        read_manifest = False,
         sha256 = "5da7e78a036ce858e8d55b7e7dc8ba3a88b78350fd2155d3591bbd966b58589e",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/rapidhash/4.5.1/download"],
@@ -1516,8 +1631,9 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__rb-sys-0.9.130",
+        read_manifest = False,
         sha256 = "02faf625bb10ba893e3ae620f19c9fb1b5f8fcae0fe4eb86bb3f2230fad75edb",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/rb-sys/0.9.130/download"],
@@ -1526,8 +1642,9 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__rb-sys-build-0.9.130",
+        read_manifest = False,
         sha256 = "05be6f9c86fe5482808162826f6c047d093b3670582296c770de1d94f8066694",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/rb-sys-build/0.9.130/download"],
@@ -1536,8 +1653,9 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__rb-sys-env-0.2.3",
+        read_manifest = False,
         sha256 = "cca7ad6a7e21e72151d56fe2495a259b5670e204c3adac41ee7ef676ea08117a",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/rb-sys-env/0.2.3/download"],
@@ -1546,8 +1664,9 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__regex-1.13.2",
+        read_manifest = False,
         sha256 = "9807af0e638c12e753aa1b4e601791bf2a8f71274023c8bbeec12fc149950857",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/regex/1.13.2/download"],
@@ -1556,8 +1675,9 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__regex-automata-0.4.19",
+        read_manifest = False,
         sha256 = "41d60ef07df457506a0a1a2073112eb4aae5733dbd2813c3da77d1b0fd441158",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/regex-automata/0.4.19/download"],
@@ -1566,8 +1686,9 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__regex-syntax-0.8.12",
+        read_manifest = False,
         sha256 = "d902046e6a28a1e4c3cab97258a0ce11e994903f01c2d97a9447a0b3df85f4f6",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/regex-syntax/0.8.12/download"],
@@ -1576,18 +1697,20 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
-        name = "twitter_text__rustc-hash-2.1.3",
-        sha256 = "6b1e7f9a428571be2dc5bc0505c13fb6bf936822b894ec87abf8a08a4e51742d",
+        crate_archive,
+        name = "twitter_text__rustc-hash-2.1.5",
+        read_manifest = False,
+        sha256 = "2af34bff64b5830c0d8e220b4e63492bc310b6abc7a97cd7dd4e28899b98ffbf",
         type = "tar.gz",
-        urls = ["https://static.crates.io/crates/rustc-hash/2.1.3/download"],
-        strip_prefix = "rustc-hash-2.1.3",
-        build_file = Label("//3rdparty/crates:BUILD.rustc-hash-2.1.3.bazel"),
+        urls = ["https://static.crates.io/crates/rustc-hash/2.1.5/download"],
+        strip_prefix = "rustc-hash-2.1.5",
+        build_file = Label("//3rdparty/crates:BUILD.rustc-hash-2.1.5.bazel"),
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__rustc_version-0.4.1",
+        read_manifest = False,
         sha256 = "cfcb3a22ef46e85b45de6ee7e79d063319ebb6594faafcf1c225ea92ab6e9b92",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/rustc_version/0.4.1/download"],
@@ -1596,8 +1719,9 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__rustversion-1.0.23",
+        read_manifest = False,
         sha256 = "cf54715a573b99ac80df0bc206da022bcd442c974952c7b9720069370852e21f",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/rustversion/1.0.23/download"],
@@ -1606,8 +1730,9 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__ryu-1.0.23",
+        read_manifest = False,
         sha256 = "9774ba4a74de5f7b1c1451ed6cd5285a32eddb5cccb8cc655a4e50009e06477f",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/ryu/1.0.23/download"],
@@ -1616,8 +1741,9 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__scratch-1.0.9",
+        read_manifest = False,
         sha256 = "d68f2ec51b097e4c1a75b681a8bec621909b5e91f15bb7b840c4f2f7b01148b2",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/scratch/1.0.9/download"],
@@ -1626,8 +1752,9 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__semver-1.0.28",
+        read_manifest = False,
         sha256 = "8a7852d02fc848982e0c167ef163aaff9cd91dc640ba85e263cb1ce46fae51cd",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/semver/1.0.28/download"],
@@ -1636,8 +1763,9 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__seq-macro-0.3.6",
+        read_manifest = False,
         sha256 = "1bc711410fbe7399f390ca1c3b60ad0f53f80e95c5eb935e52268a0e2cd49acc",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/seq-macro/0.3.6/download"],
@@ -1646,38 +1774,42 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
-        name = "twitter_text__serde-1.0.229",
-        sha256 = "4148590afebada386688f18773da617792bf2ef03ffc1e4cbd2b1d45b023e0ba",
+        crate_archive,
+        name = "twitter_text__serde-1.0.230",
+        read_manifest = False,
+        sha256 = "8437a8b4601ee770ce0c773480d21c760ee62f8fd64acfa662c4ab70a984f7a9",
         type = "tar.gz",
-        urls = ["https://static.crates.io/crates/serde/1.0.229/download"],
-        strip_prefix = "serde-1.0.229",
-        build_file = Label("//3rdparty/crates:BUILD.serde-1.0.229.bazel"),
+        urls = ["https://static.crates.io/crates/serde/1.0.230/download"],
+        strip_prefix = "serde-1.0.230",
+        build_file = Label("//3rdparty/crates:BUILD.serde-1.0.230.bazel"),
     )
 
     maybe(
-        http_archive,
-        name = "twitter_text__serde_core-1.0.229",
-        sha256 = "67dca2c9c51e58a4791a4b1ed58308b39c64224d349a935ab5039aa360942a48",
+        crate_archive,
+        name = "twitter_text__serde_core-1.0.230",
+        read_manifest = False,
+        sha256 = "10d1b8f4d9b0d838d1d99669695e4f1624eee663c864b8082bf19e9ee97d9d28",
         type = "tar.gz",
-        urls = ["https://static.crates.io/crates/serde_core/1.0.229/download"],
-        strip_prefix = "serde_core-1.0.229",
-        build_file = Label("//3rdparty/crates:BUILD.serde_core-1.0.229.bazel"),
+        urls = ["https://static.crates.io/crates/serde_core/1.0.230/download"],
+        strip_prefix = "serde_core-1.0.230",
+        build_file = Label("//3rdparty/crates:BUILD.serde_core-1.0.230.bazel"),
     )
 
     maybe(
-        http_archive,
-        name = "twitter_text__serde_derive-1.0.229",
-        sha256 = "e7a5d71263a5a7d47b41f6b3f06ba276f10cc18b0931f1799f710578e2309348",
+        crate_archive,
+        name = "twitter_text__serde_derive-1.0.230",
+        read_manifest = False,
+        sha256 = "b0ae7ca74a3d1f19b1f0505dd53c9be96d8f4b54175516764124da7422cfb85e",
         type = "tar.gz",
-        urls = ["https://static.crates.io/crates/serde_derive/1.0.229/download"],
-        strip_prefix = "serde_derive-1.0.229",
-        build_file = Label("//3rdparty/crates:BUILD.serde_derive-1.0.229.bazel"),
+        urls = ["https://static.crates.io/crates/serde_derive/1.0.230/download"],
+        strip_prefix = "serde_derive-1.0.230",
+        build_file = Label("//3rdparty/crates:BUILD.serde_derive-1.0.230.bazel"),
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__serde_json-1.0.157",
+        read_manifest = False,
         sha256 = "debc07d7854b58dfc9e9b75c1ed833dbc8fa7e5a1458fc0c7e33d217567eb9cc",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/serde_json/1.0.157/download"],
@@ -1686,8 +1818,9 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__serde_yaml_ng-0.10.0",
+        read_manifest = False,
         sha256 = "7b4db627b98b36d4203a7b458cf3573730f2bb591b28871d916dfa9efabfd41f",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/serde_yaml_ng/0.10.0/download"],
@@ -1696,8 +1829,9 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__shell-words-1.1.1",
+        read_manifest = False,
         sha256 = "dc6fe69c597f9c37bfeeeeeb33da3530379845f10be461a66d16d03eca2ded77",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/shell-words/1.1.1/download"],
@@ -1706,8 +1840,9 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__shlex-1.3.0",
+        read_manifest = False,
         sha256 = "0fda2ff0d084019ba4d7c6f371c95d8fd75ce3524c3cb8fb653a3023f6323e64",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/shlex/1.3.0/download"],
@@ -1716,8 +1851,9 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__shlex-2.0.1",
+        read_manifest = False,
         sha256 = "f8fadd59c855ef2080decdef8ff161eb6661b86933c9d82e5ba29dc602a55aba",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/shlex/2.0.1/download"],
@@ -1726,18 +1862,20 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
-        name = "twitter_text__siphasher-1.0.4",
-        sha256 = "33f4fe9184a62d842c9ef383018f3306d8ba224fd9d836f56d7288308847c256",
+        crate_archive,
+        name = "twitter_text__siphasher-1.0.6",
+        read_manifest = False,
+        sha256 = "cec46f711611ccc34f2e73b2c8a1ae785dc993c84467a374c7f9f70cc30acfb5",
         type = "tar.gz",
-        urls = ["https://static.crates.io/crates/siphasher/1.0.4/download"],
-        strip_prefix = "siphasher-1.0.4",
-        build_file = Label("//3rdparty/crates:BUILD.siphasher-1.0.4.bazel"),
+        urls = ["https://static.crates.io/crates/siphasher/1.0.6/download"],
+        strip_prefix = "siphasher-1.0.6",
+        build_file = Label("//3rdparty/crates:BUILD.siphasher-1.0.6.bazel"),
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__slab-0.4.12",
+        read_manifest = False,
         sha256 = "0c790de23124f9ab44544d7ac05d60440adc586479ce501c1d6d7da3cd8c9cf5",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/slab/0.4.12/download"],
@@ -1746,18 +1884,20 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
-        name = "twitter_text__smallvec-1.16.6",
-        sha256 = "3244542535d5de959d90ec55d1b5ff0fd2bb7b1310223907d5f11932847f7b59",
+        crate_archive,
+        name = "twitter_text__smallvec-1.16.7",
+        read_manifest = False,
+        sha256 = "a45c9b37f353e2af7d6d19bee9af91fb0c46dec0cdf92fa014e882ee916cb56b",
         type = "tar.gz",
-        urls = ["https://static.crates.io/crates/smallvec/1.16.6/download"],
-        strip_prefix = "smallvec-1.16.6",
-        build_file = Label("//3rdparty/crates:BUILD.smallvec-1.16.6.bazel"),
+        urls = ["https://static.crates.io/crates/smallvec/1.16.7/download"],
+        strip_prefix = "smallvec-1.16.7",
+        build_file = Label("//3rdparty/crates:BUILD.smallvec-1.16.7.bazel"),
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__stable_deref_trait-1.2.1",
+        read_manifest = False,
         sha256 = "6ce2be8dc25455e1f91df71bfa12ad37d7af1092ae736f3a6cd0e37bc7810596",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/stable_deref_trait/1.2.1/download"],
@@ -1766,8 +1906,9 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__stacker-0.1.25",
+        read_manifest = False,
         sha256 = "707f49d46706bacf8a2b00d51dace3f9de527c13eec3778f570c411f89e69967",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/stacker/0.1.25/download"],
@@ -1776,8 +1917,9 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__strsim-0.11.1",
+        read_manifest = False,
         sha256 = "7da8b5736845d9f2fcb837ea5d9e2628564b3b043a70948a3f0b778838c5fb4f",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/strsim/0.11.1/download"],
@@ -1786,8 +1928,9 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__syn-1.0.109",
+        read_manifest = False,
         sha256 = "72b64191b275b66ffe2469e8af2c1cfe3bafa67b529ead792a6d0160888b4237",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/syn/1.0.109/download"],
@@ -1796,8 +1939,9 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__syn-2.0.119",
+        read_manifest = False,
         sha256 = "872831b642d1a07999a962a351ed35b955ea2cfc8f3862091e2a240a84f17297",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/syn/2.0.119/download"],
@@ -1806,18 +1950,20 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
-        name = "twitter_text__syn-3.0.10",
-        sha256 = "4ae9ccbea3a7b0b09443036490c8f34a8b1b760fd345e5c0dae0aac718faea79",
+        crate_archive,
+        name = "twitter_text__syn-3.0.12",
+        read_manifest = False,
+        sha256 = "b72eeaa69e2cd64084ba427a92c2838858189ee7942021345e2e5cedf20f3ae5",
         type = "tar.gz",
-        urls = ["https://static.crates.io/crates/syn/3.0.10/download"],
-        strip_prefix = "syn-3.0.10",
-        build_file = Label("//3rdparty/crates:BUILD.syn-3.0.10.bazel"),
+        urls = ["https://static.crates.io/crates/syn/3.0.12/download"],
+        strip_prefix = "syn-3.0.12",
+        build_file = Label("//3rdparty/crates:BUILD.syn-3.0.12.bazel"),
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__synstructure-0.14.0",
+        read_manifest = False,
         sha256 = "901704edd0dfe137f1987838ee4f259e4e063c31371bdb423f7ae38ec6f77f02",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/synstructure/0.14.0/download"],
@@ -1826,8 +1972,9 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__target-lexicon-0.13.6",
+        read_manifest = False,
         sha256 = "8c447be3a2abfa84b2d91680c56600bd6b2873866de27b36ec911be705e291da",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/target-lexicon/0.13.6/download"],
@@ -1836,8 +1983,9 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__termcolor-1.4.1",
+        read_manifest = False,
         sha256 = "06794f8f6c5c898b3275aebefa6b8a1cb24cd2c6c79397ab15774837a0bc5755",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/termcolor/1.4.1/download"],
@@ -1846,8 +1994,9 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__tinystr-0.8.5",
+        read_manifest = False,
         sha256 = "abc840c238154d58f9e86b2792261edfde565a17696e1cda1a449de27979801a",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/tinystr/0.8.5/download"],
@@ -1856,8 +2005,9 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__tinyvec-1.13.3",
+        read_manifest = False,
         sha256 = "fd3ca314f692efd6c868f8408f53fe444634a845f96c028b97d35f6a1f79f0ee",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/tinyvec/1.13.3/download"],
@@ -1866,8 +2016,9 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__ucd-trie-0.1.8",
+        read_manifest = False,
         sha256 = "8f20bdbfc9915686faa18fb5bbe8b4552778505defbf9f12289beefbc44092a6",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/ucd-trie/0.1.8/download"],
@@ -1876,8 +2027,9 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__unicase-2.10.0",
+        read_manifest = False,
         sha256 = "357cc3acc6a036009fd6c973ed009037c732d60d0b4f6c673e9041497482a28f",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/unicase/2.10.0/download"],
@@ -1886,8 +2038,9 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__unicode-ident-1.0.27",
+        read_manifest = False,
         sha256 = "a2c754d6c33795a1c324727428e5a7dedb5b06195f9890bdbcba760d3e246563",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/unicode-ident/1.0.27/download"],
@@ -1896,8 +2049,9 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__unicode-normalization-0.1.26",
+        read_manifest = False,
         sha256 = "75cd3fb03d5288b3ba9a1ee103ac7e9cbb59f0b03d64f8ddfcc04dd42758a85d",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/unicode-normalization/0.1.26/download"],
@@ -1906,8 +2060,9 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__unicode-width-0.2.3",
+        read_manifest = False,
         sha256 = "ca718471876992059f251e33aafc334346ada08042b7661dd1fe313a9bced557",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/unicode-width/0.2.3/download"],
@@ -1916,8 +2071,9 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__unsafe-libyaml-0.2.11",
+        read_manifest = False,
         sha256 = "673aac59facbab8a9007c7f6108d11f63b603f7cabff99fabf650fea5c32b861",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/unsafe-libyaml/0.2.11/download"],
@@ -1926,8 +2082,9 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__unty-next-0.1.2",
+        read_manifest = False,
         sha256 = "16062d030850f35054e37746427b9febb74a2f24c9c6dd6fa2d0c13c5f53221e",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/unty-next/0.1.2/download"],
@@ -1936,8 +2093,9 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__utf8_iter-1.1.0",
+        read_manifest = False,
         sha256 = "af3bd9d3e571c26fcce9d033b87ea5ab061b8d2ffe9b7a5675d810d68f03edf0",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/utf8_iter/1.1.0/download"],
@@ -1946,8 +2104,9 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__utf8parse-0.2.2",
+        read_manifest = False,
         sha256 = "06abde3611657adf66d383f00b093d7faecc7fa57071cce2578660c9f1010821",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/utf8parse/0.2.2/download"],
@@ -1956,8 +2115,9 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__utf_types-1.0.0",
+        read_manifest = False,
         sha256 = "3a3b425286980a367278453f3b6d28cdcb134b574e5a35824a6ff5eebad50bb6",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/utf_types/1.0.0/download"],
@@ -1966,8 +2126,9 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__version_check-0.9.5",
+        read_manifest = False,
         sha256 = "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/version_check/0.9.5/download"],
@@ -1976,8 +2137,9 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__wasm-bindgen-0.2.121",
+        read_manifest = False,
         sha256 = "49ace1d07c165b0864824eee619580c4689389afa9dc9ed3a4c75040d82e6790",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/wasm-bindgen/0.2.121/download"],
@@ -1986,8 +2148,9 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__wasm-bindgen-macro-0.2.121",
+        read_manifest = False,
         sha256 = "8e68e6f4afd367a562002c05637acb8578ff2dea1943df76afb9e83d177c8578",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/wasm-bindgen-macro/0.2.121/download"],
@@ -1996,8 +2159,9 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__wasm-bindgen-macro-support-0.2.121",
+        read_manifest = False,
         sha256 = "d95a9ec35c64b2a7cb35d3fead40c4238d0940c86d107136999567a4703259f2",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/wasm-bindgen-macro-support/0.2.121/download"],
@@ -2006,8 +2170,9 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__wasm-bindgen-shared-0.2.121",
+        read_manifest = False,
         sha256 = "c4e0100b01e9f0d03189a92b96772a1fb998639d981193d7dbab487302513441",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/wasm-bindgen-shared/0.2.121/download"],
@@ -2016,8 +2181,9 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__winapi-util-0.1.11",
+        read_manifest = False,
         sha256 = "c2a7b1c03c876122aa43f3020e6c3c3ee5c05081c9a00739faf7503aeba10d22",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/winapi-util/0.1.11/download"],
@@ -2026,8 +2192,20 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
+        crate_archive,
+        name = "twitter_text__windows-link-0.101.0",
+        read_manifest = False,
+        sha256 = "f4e57b2aae53a240c62b65069a63eaf8d5fa747f5d0d8e670c5210a98847bce4",
+        type = "tar.gz",
+        urls = ["https://static.crates.io/crates/windows-link/0.101.0/download"],
+        strip_prefix = "windows-link-0.101.0",
+        build_file = Label("//3rdparty/crates:BUILD.windows-link-0.101.0.bazel"),
+    )
+
+    maybe(
+        crate_archive,
         name = "twitter_text__windows-link-0.2.1",
+        read_manifest = False,
         sha256 = "f0805222e57f7521d6a62e36fa9163bc891acd422f971defe97d64e70d0a4fe5",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/windows-link/0.2.1/download"],
@@ -2036,8 +2214,20 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
+        crate_archive,
+        name = "twitter_text__windows-sys-0.101.0",
+        read_manifest = False,
+        sha256 = "eed2df9f5f458664c87437f6758f0d93085b06433bf66b2b84c23c19f3d2012c",
+        type = "tar.gz",
+        urls = ["https://static.crates.io/crates/windows-sys/0.101.0/download"],
+        strip_prefix = "windows-sys-0.101.0",
+        build_file = Label("//3rdparty/crates:BUILD.windows-sys-0.101.0.bazel"),
+    )
+
+    maybe(
+        crate_archive,
         name = "twitter_text__windows-sys-0.61.2",
+        read_manifest = False,
         sha256 = "ae137229bcbd6cdf0f7b80a31df61766145077ddf49416a728b02cb3921ff3fc",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/windows-sys/0.61.2/download"],
@@ -2046,8 +2236,9 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__writeable-0.6.4",
+        read_manifest = False,
         sha256 = "3ad82d2a33cdc9674dc7465672f271e096168fcdbe0f799d9e6db8c5892679dc",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/writeable/0.6.4/download"],
@@ -2056,8 +2247,9 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__yoke-0.8.4",
+        read_manifest = False,
         sha256 = "417ef3fcf6c300b7dbd25c85531a746931c02ad536f3cf4786ed1e88223340b3",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/yoke/0.8.4/download"],
@@ -2066,8 +2258,9 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__yoke-derive-0.8.4",
+        read_manifest = False,
         sha256 = "ec8ebde2db3681e8c9980cc27822030e68752690ddfa9473e739aeb4dbde6d71",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/yoke-derive/0.8.4/download"],
@@ -2076,8 +2269,9 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__zerofrom-0.1.8",
+        read_manifest = False,
         sha256 = "0ec05a11813ea801ff6d75110ad09cd0824ddba17dfe17128ea0d5f68e6c5272",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/zerofrom/0.1.8/download"],
@@ -2086,8 +2280,9 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__zerofrom-derive-0.1.8",
+        read_manifest = False,
         sha256 = "f75b4683f6c7f45248d4d64056a24298c6281e0993356d7d1b4a1a962ef10d4a",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/zerofrom-derive/0.1.8/download"],
@@ -2096,8 +2291,9 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__zerotrie-0.2.5",
+        read_manifest = False,
         sha256 = "4ea269c3bd32f0a32c321907a2ae912ba6f4649bb0fc764a15627e99a7095a3f",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/zerotrie/0.2.5/download"],
@@ -2106,8 +2302,9 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__zerovec-0.11.9",
+        read_manifest = False,
         sha256 = "f58a2799cfe9a1670c7ea8edbd52ef8edb93cb37a7f83bf31ba9e35d9dae6a40",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/zerovec/0.11.9/download"],
@@ -2116,8 +2313,9 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__zerovec-derive-0.11.7",
+        read_manifest = False,
         sha256 = "c3743ddbf47738d929cd1ae2e199d40d0162979dfe31aef8ae646d2bf00bf97a",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/zerovec-derive/0.11.7/download"],
@@ -2126,8 +2324,9 @@ def crate_repositories():
     )
 
     maybe(
-        http_archive,
+        crate_archive,
         name = "twitter_text__zmij-1.0.23",
+        read_manifest = False,
         sha256 = "29666d0abbfad1e3dc4dcf6144730dd3a3ab225bbbdac83319345b1b44ccfc1b",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/zmij/1.0.23/download"],
@@ -2139,26 +2338,31 @@ def crate_repositories():
         struct(repo = "twitter_text", is_dev_dep = False),
         struct(repo = "twitter_text__clap-4.6.10", is_dev_dep = False),
         struct(repo = "twitter_text__cxx-1.0.205", is_dev_dep = False),
+        struct(repo = "twitter_text__cxxbridge-cmd-1.0.205", is_dev_dep = False),
         struct(repo = "twitter_text__emojis-0.9.1", is_dev_dep = False),
-        struct(repo = "twitter_text__gungraun-0.20.1", is_dev_dep = False),
+        struct(repo = "twitter_text__gungraun-0.20.2", is_dev_dep = False),
+        struct(repo = "twitter_text__gungraun-runner-0.20.2", is_dev_dep = False),
         struct(repo = "twitter_text__idna-1.1.0", is_dev_dep = False),
         struct(repo = "twitter_text__js-sys-0.3.98", is_dev_dep = False),
         struct(repo = "twitter_text__lazy_static-1.5.1", is_dev_dep = False),
-        struct(repo = "twitter_text__libc-0.2.191", is_dev_dep = False),
+        struct(repo = "twitter_text__libc-0.2.192", is_dev_dep = False),
         struct(repo = "twitter_text__log-0.4.35", is_dev_dep = False),
-        struct(repo = "twitter_text__magnus-0.9.4", is_dev_dep = False),
-        struct(repo = "twitter_text__memchr-2.8.3", is_dev_dep = False),
+        struct(repo = "twitter_text__magnus-0.9.5", is_dev_dep = False),
+        struct(repo = "twitter_text__memchr-2.8.4", is_dev_dep = False),
         struct(repo = "twitter_text__nom-8.0.0", is_dev_dep = False),
         struct(repo = "twitter_text__pest-2.9.7", is_dev_dep = False),
         struct(repo = "twitter_text__pest_derive-2.9.7", is_dev_dep = False),
         struct(repo = "twitter_text__phf-0.14.0", is_dev_dep = False),
+        struct(repo = "twitter_text__phf_generator-0.14.0", is_dev_dep = False),
         struct(repo = "twitter_text__proc-macro-error-1.0.4", is_dev_dep = False),
         struct(repo = "twitter_text__pyo3-0.30.1", is_dev_dep = False),
         struct(repo = "twitter_text__pyo3-macros-0.30.1", is_dev_dep = False),
-        struct(repo = "twitter_text__serde-1.0.229", is_dev_dep = False),
-        struct(repo = "twitter_text__serde_derive-1.0.229", is_dev_dep = False),
+        struct(repo = "twitter_text__rapidhash-4.5.1", is_dev_dep = False),
+        struct(repo = "twitter_text__serde-1.0.230", is_dev_dep = False),
+        struct(repo = "twitter_text__serde_derive-1.0.230", is_dev_dep = False),
         struct(repo = "twitter_text__serde_json-1.0.157", is_dev_dep = False),
         struct(repo = "twitter_text__serde_yaml_ng-0.10.0", is_dev_dep = False),
         struct(repo = "twitter_text__unicode-normalization-0.1.26", is_dev_dep = False),
+        struct(repo = "twitter_text__unsafe-libyaml-0.2.11", is_dev_dep = False),
         struct(repo = "twitter_text__wasm-bindgen-0.2.121", is_dev_dep = False),
     ]

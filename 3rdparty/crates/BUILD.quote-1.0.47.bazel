@@ -118,7 +118,7 @@ rust_library(
     version = "1.0.47",
     deps = [
         ":build_script_build",
-        "@twitter_text__proc-macro2-1.0.107//:proc_macro2",
+        "@twitter_text__proc-macro2-1.0.113//:proc_macro2",
     ],
 )
 

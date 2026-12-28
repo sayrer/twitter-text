@@ -116,7 +116,7 @@ rust_library(
     deps = [
         "@twitter_text__futures-core-0.3.34//:futures_core",
         "@twitter_text__futures-task-0.3.34//:futures_task",
-        "@twitter_text__pin-project-lite-0.2.18//:pin_project_lite",
+        "@twitter_text__pin-project-lite-0.2.19//:pin_project_lite",
         "@twitter_text__slab-0.4.12//:slab",
     ],
 )

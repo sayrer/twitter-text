@@ -10,6 +10,6 @@ package(default_visibility = ["//visibility:public"])
 
 alias(
     name = "memchr",
-    actual = "@twitter_text__memchr-2.8.3//:memchr",
+    actual = "@twitter_text__memchr-2.8.4//:memchr",
     tags = ["manual"],
 )

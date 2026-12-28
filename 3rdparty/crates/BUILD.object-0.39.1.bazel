@@ -125,7 +125,7 @@ rust_library(
     version = "0.39.1",
     deps = [
         ":build_script_build",
-        "@twitter_text__memchr-2.8.3//:memchr",
+        "@twitter_text__memchr-2.8.4//:memchr",
     ],
 )
 

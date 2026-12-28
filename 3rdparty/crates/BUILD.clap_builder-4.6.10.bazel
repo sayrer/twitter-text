@@ -117,8 +117,8 @@ rust_library(
     }),
     version = "4.6.10",
     deps = [
-        "@twitter_text__anstream-1.0.0//:anstream",
-        "@twitter_text__anstyle-1.0.14//:anstyle",
+        "@twitter_text__anstream-1.0.1//:anstream",
+        "@twitter_text__anstyle-1.0.15//:anstyle",
         "@twitter_text__clap_lex-1.1.2//:clap_lex",
         "@twitter_text__strsim-0.11.1//:strsim",
     ],

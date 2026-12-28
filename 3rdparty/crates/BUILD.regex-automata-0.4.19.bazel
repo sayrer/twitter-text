@@ -134,7 +134,7 @@ rust_library(
     version = "0.4.19",
     deps = [
         "@twitter_text__aho-corasick-1.1.5//:aho_corasick",
-        "@twitter_text__memchr-2.8.3//:memchr",
+        "@twitter_text__memchr-2.8.4//:memchr",
         "@twitter_text__regex-syntax-0.8.12//:regex_syntax",
     ],
 )

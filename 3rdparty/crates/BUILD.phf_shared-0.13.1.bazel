@@ -109,6 +109,6 @@ rust_library(
     }),
     version = "0.13.1",
     deps = [
-        "@twitter_text__siphasher-1.0.4//:siphasher",
+        "@twitter_text__siphasher-1.0.6//:siphasher",
     ],
 )

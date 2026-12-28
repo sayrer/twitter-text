@@ -41,7 +41,7 @@ permissions:
 env:
   CARGO_TERM_COLOR: always
   # Matches RUST_VERSION in MODULE.bazel.
-  RUST_VERSION: 1.100.1
+  RUST_VERSION: 1.101.0
 
 jobs:
   verify:

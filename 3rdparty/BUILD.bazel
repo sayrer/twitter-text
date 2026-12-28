@@ -51,10 +51,10 @@ crates_vendor(
             version = "1.5.1",
         ),
         "serde": crate.spec(
-            version = "1.0.229",
+            version = "1.0.230",
         ),
         "serde_derive": crate.spec(
-            version = "1.0.229",
+            version = "1.0.230",
         ),
         "serde_json": crate.spec(
             version = "1.0.157",
@@ -76,7 +76,7 @@ crates_vendor(
             version = "8",
         ),
         "magnus": crate.spec(
-            version = "0.9.4",
+            version = "0.9.5",
         ),
         "pyo3": crate.spec(
             version = "0.30",
@@ -86,7 +86,7 @@ crates_vendor(
             version = "0.30",
         ),
         "libc": crate.spec(
-            version = "0.2.191",
+            version = "0.2.192",
         ),
         "wasm-bindgen": crate.spec(
             version = "=0.2.121",
@@ -95,7 +95,7 @@ crates_vendor(
             version = "=0.3.98",
         ),
         "gungraun": crate.spec(
-            version = "0.20.1",
+            version = "0.20.2",
         ),
     },
     repository_name = "twitter_text",

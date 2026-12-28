@@ -57,9 +57,9 @@ rust_library(
             "deref",  # arm-unknown-linux-gnueabi
             "deref_mut",  # arm-unknown-linux-gnueabi
         ],
-        "@rules_rust//rust/platform:i686-pc-windows-msvc": [
-            "deref",  # i686-pc-windows-msvc
-            "deref_mut",  # i686-pc-windows-msvc
+        "@rules_rust//rust/platform:i686-apple-darwin": [
+            "deref",  # i686-apple-darwin
+            "deref_mut",  # i686-apple-darwin
         ],
         "@rules_rust//rust/platform:i686-unknown-linux-gnu": [
             "deref",  # i686-unknown-linux-gnu
@@ -68,6 +68,10 @@ rust_library(
         "@rules_rust//rust/platform:loongarch64-unknown-linux-gnu": [
             "deref",  # loongarch64-unknown-linux-gnu
             "deref_mut",  # loongarch64-unknown-linux-gnu
+        ],
+        "@rules_rust//rust/platform:mips-unknown-linux-gnu": [
+            "deref",  # mips-unknown-linux-gnu
+            "deref_mut",  # mips-unknown-linux-gnu
         ],
         "@rules_rust//rust/platform:powerpc-unknown-linux-gnu": [
             "deref",  # powerpc-unknown-linux-gnu
@@ -80,6 +84,14 @@ rust_library(
         "@rules_rust//rust/platform:s390x-unknown-linux-gnu": [
             "deref",  # s390x-unknown-linux-gnu
             "deref_mut",  # s390x-unknown-linux-gnu
+        ],
+        "@rules_rust//rust/platform:sparc64-unknown-netbsd": [
+            "deref",  # sparc64-unknown-netbsd
+            "deref_mut",  # sparc64-unknown-netbsd
+        ],
+        "@rules_rust//rust/platform:sparc64-unknown-openbsd": [
+            "deref",  # sparc64-unknown-openbsd
+            "deref_mut",  # sparc64-unknown-openbsd
         ],
         "@rules_rust//rust/platform:x86_64-apple-darwin": [
             "deref",  # x86_64-apple-darwin

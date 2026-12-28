@@ -34,294 +34,343 @@ filegroup(
 alias(
     name = "clap-4.6.10",
     actual = "@twitter_text__clap-4.6.10//:clap",
+    deprecation = "root aliases are deprecated, use `@twitter_text//clap-4.6.10` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "clap",
     actual = "@twitter_text__clap-4.6.10//:clap",
+    deprecation = "root aliases are deprecated, use `@twitter_text//clap` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "cxx-1.0.205",
     actual = "@twitter_text__cxx-1.0.205//:cxx",
+    deprecation = "root aliases are deprecated, use `@twitter_text//cxx-1.0.205` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "cxx",
     actual = "@twitter_text__cxx-1.0.205//:cxx",
+    deprecation = "root aliases are deprecated, use `@twitter_text//cxx` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "cxx_cc",
     actual = "@twitter_text__cxx-1.0.205//:cxx_cc",
+    deprecation = "root aliases are deprecated, use `@twitter_text//cxx_cc` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "emojis-0.9.1",
     actual = "@twitter_text__emojis-0.9.1//:emojis",
+    deprecation = "root aliases are deprecated, use `@twitter_text//emojis-0.9.1` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "emojis",
     actual = "@twitter_text__emojis-0.9.1//:emojis",
+    deprecation = "root aliases are deprecated, use `@twitter_text//emojis` instead.",
     tags = ["manual"],
 )
 
 alias(
-    name = "gungraun-0.20.1",
-    actual = "@twitter_text__gungraun-0.20.1//:gungraun",
+    name = "gungraun-0.20.2",
+    actual = "@twitter_text__gungraun-0.20.2//:gungraun",
+    deprecation = "root aliases are deprecated, use `@twitter_text//gungraun-0.20.2` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "gungraun",
-    actual = "@twitter_text__gungraun-0.20.1//:gungraun",
+    actual = "@twitter_text__gungraun-0.20.2//:gungraun",
+    deprecation = "root aliases are deprecated, use `@twitter_text//gungraun` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "idna-1.1.0",
     actual = "@twitter_text__idna-1.1.0//:idna",
+    deprecation = "root aliases are deprecated, use `@twitter_text//idna-1.1.0` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "idna",
     actual = "@twitter_text__idna-1.1.0//:idna",
+    deprecation = "root aliases are deprecated, use `@twitter_text//idna` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "js-sys-0.3.98",
     actual = "@twitter_text__js-sys-0.3.98//:js_sys",
+    deprecation = "root aliases are deprecated, use `@twitter_text//js-sys-0.3.98` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "js-sys",
     actual = "@twitter_text__js-sys-0.3.98//:js_sys",
+    deprecation = "root aliases are deprecated, use `@twitter_text//js-sys` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "lazy_static-1.5.1",
     actual = "@twitter_text__lazy_static-1.5.1//:lazy_static",
+    deprecation = "root aliases are deprecated, use `@twitter_text//lazy_static-1.5.1` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "lazy_static",
     actual = "@twitter_text__lazy_static-1.5.1//:lazy_static",
+    deprecation = "root aliases are deprecated, use `@twitter_text//lazy_static` instead.",
     tags = ["manual"],
 )
 
 alias(
-    name = "libc-0.2.191",
-    actual = "@twitter_text__libc-0.2.191//:libc",
+    name = "libc-0.2.192",
+    actual = "@twitter_text__libc-0.2.192//:libc",
+    deprecation = "root aliases are deprecated, use `@twitter_text//libc-0.2.192` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "libc",
-    actual = "@twitter_text__libc-0.2.191//:libc",
+    actual = "@twitter_text__libc-0.2.192//:libc",
+    deprecation = "root aliases are deprecated, use `@twitter_text//libc` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "log-0.4.35",
     actual = "@twitter_text__log-0.4.35//:log",
+    deprecation = "root aliases are deprecated, use `@twitter_text//log-0.4.35` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "log",
     actual = "@twitter_text__log-0.4.35//:log",
+    deprecation = "root aliases are deprecated, use `@twitter_text//log` instead.",
     tags = ["manual"],
 )
 
 alias(
-    name = "magnus-0.9.4",
-    actual = "@twitter_text__magnus-0.9.4//:magnus",
+    name = "magnus-0.9.5",
+    actual = "@twitter_text__magnus-0.9.5//:magnus",
+    deprecation = "root aliases are deprecated, use `@twitter_text//magnus-0.9.5` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "magnus",
-    actual = "@twitter_text__magnus-0.9.4//:magnus",
+    actual = "@twitter_text__magnus-0.9.5//:magnus",
+    deprecation = "root aliases are deprecated, use `@twitter_text//magnus` instead.",
     tags = ["manual"],
 )
 
 alias(
-    name = "memchr-2.8.3",
-    actual = "@twitter_text__memchr-2.8.3//:memchr",
+    name = "memchr-2.8.4",
+    actual = "@twitter_text__memchr-2.8.4//:memchr",
+    deprecation = "root aliases are deprecated, use `@twitter_text//memchr-2.8.4` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "memchr",
-    actual = "@twitter_text__memchr-2.8.3//:memchr",
+    actual = "@twitter_text__memchr-2.8.4//:memchr",
+    deprecation = "root aliases are deprecated, use `@twitter_text//memchr` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "nom-8.0.0",
     actual = "@twitter_text__nom-8.0.0//:nom",
+    deprecation = "root aliases are deprecated, use `@twitter_text//nom-8.0.0` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "nom",
     actual = "@twitter_text__nom-8.0.0//:nom",
+    deprecation = "root aliases are deprecated, use `@twitter_text//nom` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "pest-2.9.7",
     actual = "@twitter_text__pest-2.9.7//:pest",
+    deprecation = "root aliases are deprecated, use `@twitter_text//pest-2.9.7` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "pest",
     actual = "@twitter_text__pest-2.9.7//:pest",
+    deprecation = "root aliases are deprecated, use `@twitter_text//pest` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "pest_derive-2.9.7",
     actual = "@twitter_text__pest_derive-2.9.7//:pest_derive",
+    deprecation = "root aliases are deprecated, use `@twitter_text//pest_derive-2.9.7` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "pest_derive",
     actual = "@twitter_text__pest_derive-2.9.7//:pest_derive",
+    deprecation = "root aliases are deprecated, use `@twitter_text//pest_derive` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "phf-0.14.0",
     actual = "@twitter_text__phf-0.14.0//:phf",
+    deprecation = "root aliases are deprecated, use `@twitter_text//phf-0.14.0` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "phf",
     actual = "@twitter_text__phf-0.14.0//:phf",
+    deprecation = "root aliases are deprecated, use `@twitter_text//phf` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "proc-macro-error-1.0.4",
     actual = "@twitter_text__proc-macro-error-1.0.4//:proc_macro_error",
+    deprecation = "root aliases are deprecated, use `@twitter_text//proc-macro-error-1.0.4` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "proc-macro-error",
     actual = "@twitter_text__proc-macro-error-1.0.4//:proc_macro_error",
+    deprecation = "root aliases are deprecated, use `@twitter_text//proc-macro-error` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "pyo3-0.30.1",
     actual = "@twitter_text__pyo3-0.30.1//:pyo3",
+    deprecation = "root aliases are deprecated, use `@twitter_text//pyo3-0.30.1` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "pyo3",
     actual = "@twitter_text__pyo3-0.30.1//:pyo3",
+    deprecation = "root aliases are deprecated, use `@twitter_text//pyo3` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "pyo3-macros-0.30.1",
     actual = "@twitter_text__pyo3-macros-0.30.1//:pyo3_macros",
+    deprecation = "root aliases are deprecated, use `@twitter_text//pyo3-macros-0.30.1` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "pyo3-macros",
     actual = "@twitter_text__pyo3-macros-0.30.1//:pyo3_macros",
+    deprecation = "root aliases are deprecated, use `@twitter_text//pyo3-macros` instead.",
     tags = ["manual"],
 )
 
 alias(
-    name = "serde-1.0.229",
-    actual = "@twitter_text__serde-1.0.229//:serde",
+    name = "serde-1.0.230",
+    actual = "@twitter_text__serde-1.0.230//:serde",
+    deprecation = "root aliases are deprecated, use `@twitter_text//serde-1.0.230` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "serde",
-    actual = "@twitter_text__serde-1.0.229//:serde",
+    actual = "@twitter_text__serde-1.0.230//:serde",
+    deprecation = "root aliases are deprecated, use `@twitter_text//serde` instead.",
     tags = ["manual"],
 )
 
 alias(
-    name = "serde_derive-1.0.229",
-    actual = "@twitter_text__serde_derive-1.0.229//:serde_derive",
+    name = "serde_derive-1.0.230",
+    actual = "@twitter_text__serde_derive-1.0.230//:serde_derive",
+    deprecation = "root aliases are deprecated, use `@twitter_text//serde_derive-1.0.230` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "serde_derive",
-    actual = "@twitter_text__serde_derive-1.0.229//:serde_derive",
+    actual = "@twitter_text__serde_derive-1.0.230//:serde_derive",
+    deprecation = "root aliases are deprecated, use `@twitter_text//serde_derive` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "serde_json-1.0.157",
     actual = "@twitter_text__serde_json-1.0.157//:serde_json",
+    deprecation = "root aliases are deprecated, use `@twitter_text//serde_json-1.0.157` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "serde_json",
     actual = "@twitter_text__serde_json-1.0.157//:serde_json",
+    deprecation = "root aliases are deprecated, use `@twitter_text//serde_json` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "serde_yaml_ng-0.10.0",
     actual = "@twitter_text__serde_yaml_ng-0.10.0//:serde_yaml_ng",
+    deprecation = "root aliases are deprecated, use `@twitter_text//serde_yaml_ng-0.10.0` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "serde_yaml_ng",
     actual = "@twitter_text__serde_yaml_ng-0.10.0//:serde_yaml_ng",
+    deprecation = "root aliases are deprecated, use `@twitter_text//serde_yaml_ng` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "unicode-normalization-0.1.26",
     actual = "@twitter_text__unicode-normalization-0.1.26//:unicode_normalization",
+    deprecation = "root aliases are deprecated, use `@twitter_text//unicode-normalization-0.1.26` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "unicode-normalization",
     actual = "@twitter_text__unicode-normalization-0.1.26//:unicode_normalization",
+    deprecation = "root aliases are deprecated, use `@twitter_text//unicode-normalization` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "wasm-bindgen-0.2.121",
     actual = "@twitter_text__wasm-bindgen-0.2.121//:wasm_bindgen",
+    deprecation = "root aliases are deprecated, use `@twitter_text//wasm-bindgen-0.2.121` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "wasm-bindgen",
     actual = "@twitter_text__wasm-bindgen-0.2.121//:wasm_bindgen",
+    deprecation = "root aliases are deprecated, use `@twitter_text//wasm-bindgen` instead.",
     tags = ["manual"],
 )
 
@@ -329,35 +378,48 @@ alias(
 alias(
     name = "clap__stdio-fixture",
     actual = "@twitter_text__clap-4.6.10//:stdio-fixture__bin",
+    deprecation = "root aliases are deprecated, use `@twitter_text//clap__stdio-fixture` instead.",
+    tags = ["manual"],
+)
+
+alias(
+    name = "cxxbridge-cmd__cxxbridge",
+    actual = "@twitter_text__cxxbridge-cmd-1.0.205//:cxxbridge__bin",
+    deprecation = "root aliases are deprecated, use `@twitter_text//cxxbridge-cmd__cxxbridge` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "gungraun-runner__gungraun-runner",
-    actual = "@twitter_text__gungraun-runner-0.20.1//:gungraun-runner__bin",
+    actual = "@twitter_text__gungraun-runner-0.20.2//:gungraun-runner__bin",
+    deprecation = "root aliases are deprecated, use `@twitter_text//gungraun-runner__gungraun-runner` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "phf_generator__gen_hash_test",
     actual = "@twitter_text__phf_generator-0.14.0//:gen_hash_test__bin",
+    deprecation = "root aliases are deprecated, use `@twitter_text//phf_generator__gen_hash_test` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "rapidhash__rapidhash",
     actual = "@twitter_text__rapidhash-4.5.1//:rapidhash__bin",
+    deprecation = "root aliases are deprecated, use `@twitter_text//rapidhash__rapidhash` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "unsafe-libyaml__run-emitter-test-suite",
     actual = "@twitter_text__unsafe-libyaml-0.2.11//:run-emitter-test-suite__bin",
+    deprecation = "root aliases are deprecated, use `@twitter_text//unsafe-libyaml__run-emitter-test-suite` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "unsafe-libyaml__run-parser-test-suite",
     actual = "@twitter_text__unsafe-libyaml-0.2.11//:run-parser-test-suite__bin",
+    deprecation = "root aliases are deprecated, use `@twitter_text//unsafe-libyaml__run-parser-test-suite` instead.",
     tags = ["manual"],
 )
