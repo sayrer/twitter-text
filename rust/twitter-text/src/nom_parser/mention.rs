@@ -305,23 +305,91 @@ pub fn parse_federated_mention(input: &str) -> IResult<&str, &str> {
     Ok((&input[total_len..], &input[..total_len]))
 }
 
-/// Try to parse a federated mention, username, or list.
+/// Try to parse a federated mention, username, or list in a single pass over the username bytes.
 /// Tries federated mention first (longer match with @domain), then list, then username.
 /// Returns the matched string, entity type indicator, and optionally the list slug start position.
 pub fn parse_any_mention(input: &str) -> IResult<&str, (&str, MentionType)> {
-    // Try federated mention first (has @domain suffix)
-    if let Ok((remaining, matched)) = parse_federated_mention(input) {
-        return Ok((remaining, (matched, MentionType::Federated)));
+    let bytes = input.as_bytes();
+
+    // Check for @ prefix (ASCII or fullwidth)
+    let prefix_len = if bytes.first() == Some(&b'@') {
+        1
+    } else if input.starts_with('\u{ff20}') {
+        '\u{ff20}'.len_utf8()
+    } else {
+        return Err(nom::Err::Error(nom::error::Error::new(
+            input,
+            nom::error::ErrorKind::Tag,
+        )));
+    };
+
+    // Single pass over the leading run of username bytes (alphanumeric / '_')
+    let after_prefix = &bytes[prefix_len..];
+    let mut first_run_len = 0;
+    while first_run_len < after_prefix.len() && is_username_byte(after_prefix[first_run_len]) {
+        first_run_len += 1;
     }
 
-    // Try list (has /slug suffix)
-    if let Ok((remaining, (matched, slug_start))) = parse_list(input) {
-        return Ok((remaining, (matched, MentionType::List(slug_start))));
+    if first_run_len == 0 {
+        return Err(nom::Err::Error(nom::error::Error::new(
+            input,
+            nom::error::ErrorKind::Satisfy,
+        )));
     }
 
-    // Fall back to username
-    let (remaining, matched) = parse_username(input)?;
-    Ok((remaining, (matched, MentionType::Username)))
+    let after_run_pos = prefix_len + first_run_len;
+    let next_byte = bytes.get(after_run_pos).copied();
+
+    // Federated mentions only start with ASCII `@` and have `@` directly after the
+    // first run or a `.`/`-` separator continuing the federated username.
+    if prefix_len == 1 {
+        if next_byte == Some(b'@') {
+            let domain_start = after_run_pos + 1;
+            let domain_len = scan_federated_domain(&input[domain_start..]);
+            if domain_len > 0 {
+                let total_len = domain_start + domain_len;
+                return Ok((
+                    &input[total_len..],
+                    (&input[..total_len], MentionType::Federated),
+                ));
+            }
+        } else if matches!(next_byte, Some(b'.' | b'-'))
+            && let Ok((remaining, matched)) = parse_federated_mention(input)
+        {
+            return Ok((remaining, (matched, MentionType::Federated)));
+        }
+    }
+
+    // List: 1-20 username chars followed by `/<alpha><list_slug_char>{0,24}`
+    if first_run_len <= 20
+        && next_byte == Some(b'/')
+        && bytes
+            .get(after_run_pos + 1)
+            .is_some_and(|b| b.is_ascii_alphabetic())
+    {
+        let slug_start = after_run_pos + 1;
+        let after_slash = &bytes[slug_start..];
+        let mut slug_len = 1;
+        for &b in after_slash.iter().skip(1).take(24) {
+            if is_list_slug_byte(b) {
+                slug_len += 1;
+            } else {
+                break;
+            }
+        }
+        let total_len = slug_start + slug_len;
+        return Ok((
+            &input[total_len..],
+            (&input[..total_len], MentionType::List(slug_start)),
+        ));
+    }
+
+    // Plain username (1-20 chars)
+    let total_len = prefix_len + first_run_len.min(20);
+    Ok((
+        &input[total_len..],
+        (&input[..total_len], MentionType::Username),
+    ))
 }
 
 /// The type of mention parsed.
