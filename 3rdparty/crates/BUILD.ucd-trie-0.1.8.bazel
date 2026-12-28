@@ -50,14 +50,17 @@ rust_library(
         "@rules_rust//rust/platform:arm-unknown-linux-gnueabi": [
             "std",  # arm-unknown-linux-gnueabi
         ],
-        "@rules_rust//rust/platform:i686-pc-windows-msvc": [
-            "std",  # i686-pc-windows-msvc
+        "@rules_rust//rust/platform:i686-apple-darwin": [
+            "std",  # i686-apple-darwin
         ],
         "@rules_rust//rust/platform:i686-unknown-linux-gnu": [
             "std",  # i686-unknown-linux-gnu
         ],
         "@rules_rust//rust/platform:loongarch64-unknown-linux-gnu": [
             "std",  # loongarch64-unknown-linux-gnu
+        ],
+        "@rules_rust//rust/platform:mips-unknown-linux-gnu": [
+            "std",  # mips-unknown-linux-gnu
         ],
         "@rules_rust//rust/platform:powerpc-unknown-linux-gnu": [
             "std",  # powerpc-unknown-linux-gnu
@@ -67,6 +70,12 @@ rust_library(
         ],
         "@rules_rust//rust/platform:s390x-unknown-linux-gnu": [
             "std",  # s390x-unknown-linux-gnu
+        ],
+        "@rules_rust//rust/platform:sparc64-unknown-netbsd": [
+            "std",  # sparc64-unknown-netbsd
+        ],
+        "@rules_rust//rust/platform:sparc64-unknown-openbsd": [
+            "std",  # sparc64-unknown-openbsd
         ],
         "@rules_rust//rust/platform:x86_64-apple-darwin": [
             "std",  # x86_64-apple-darwin

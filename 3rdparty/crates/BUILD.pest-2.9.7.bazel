@@ -57,9 +57,9 @@ rust_library(
             "default",  # arm-unknown-linux-gnueabi
             "std",  # arm-unknown-linux-gnueabi
         ],
-        "@rules_rust//rust/platform:i686-pc-windows-msvc": [
-            "default",  # i686-pc-windows-msvc
-            "std",  # i686-pc-windows-msvc
+        "@rules_rust//rust/platform:i686-apple-darwin": [
+            "default",  # i686-apple-darwin
+            "std",  # i686-apple-darwin
         ],
         "@rules_rust//rust/platform:i686-unknown-linux-gnu": [
             "default",  # i686-unknown-linux-gnu
@@ -68,6 +68,10 @@ rust_library(
         "@rules_rust//rust/platform:loongarch64-unknown-linux-gnu": [
             "default",  # loongarch64-unknown-linux-gnu
             "std",  # loongarch64-unknown-linux-gnu
+        ],
+        "@rules_rust//rust/platform:mips-unknown-linux-gnu": [
+            "default",  # mips-unknown-linux-gnu
+            "std",  # mips-unknown-linux-gnu
         ],
         "@rules_rust//rust/platform:powerpc-unknown-linux-gnu": [
             "default",  # powerpc-unknown-linux-gnu
@@ -80,6 +84,14 @@ rust_library(
         "@rules_rust//rust/platform:s390x-unknown-linux-gnu": [
             "default",  # s390x-unknown-linux-gnu
             "std",  # s390x-unknown-linux-gnu
+        ],
+        "@rules_rust//rust/platform:sparc64-unknown-netbsd": [
+            "default",  # sparc64-unknown-netbsd
+            "std",  # sparc64-unknown-netbsd
+        ],
+        "@rules_rust//rust/platform:sparc64-unknown-openbsd": [
+            "default",  # sparc64-unknown-openbsd
+            "std",  # sparc64-unknown-openbsd
         ],
         "@rules_rust//rust/platform:x86_64-apple-darwin": [
             "default",  # x86_64-apple-darwin
@@ -178,7 +190,7 @@ rust_library(
     }),
     version = "2.9.7",
     deps = [
-        "@twitter_text__memchr-2.8.3//:memchr",
+        "@twitter_text__memchr-2.8.4//:memchr",
         "@twitter_text__ucd-trie-0.1.8//:ucd_trie",
     ] + select({
         "@rules_rust//rust/platform:aarch64-apple-darwin": [
@@ -196,14 +208,17 @@ rust_library(
         "@rules_rust//rust/platform:arm-unknown-linux-gnueabi": [
             "@twitter_text__pest_stack_guard-1.0.1//:pest_stack_guard",  # arm-unknown-linux-gnueabi
         ],
-        "@rules_rust//rust/platform:i686-pc-windows-msvc": [
-            "@twitter_text__pest_stack_guard-1.0.1//:pest_stack_guard",  # i686-pc-windows-msvc
+        "@rules_rust//rust/platform:i686-apple-darwin": [
+            "@twitter_text__pest_stack_guard-1.0.1//:pest_stack_guard",  # i686-apple-darwin
         ],
         "@rules_rust//rust/platform:i686-unknown-linux-gnu": [
             "@twitter_text__pest_stack_guard-1.0.1//:pest_stack_guard",  # i686-unknown-linux-gnu
         ],
         "@rules_rust//rust/platform:loongarch64-unknown-linux-gnu": [
             "@twitter_text__pest_stack_guard-1.0.1//:pest_stack_guard",  # loongarch64-unknown-linux-gnu
+        ],
+        "@rules_rust//rust/platform:mips-unknown-linux-gnu": [
+            "@twitter_text__pest_stack_guard-1.0.1//:pest_stack_guard",  # mips-unknown-linux-gnu
         ],
         "@rules_rust//rust/platform:powerpc-unknown-linux-gnu": [
             "@twitter_text__pest_stack_guard-1.0.1//:pest_stack_guard",  # powerpc-unknown-linux-gnu
@@ -213,6 +228,12 @@ rust_library(
         ],
         "@rules_rust//rust/platform:s390x-unknown-linux-gnu": [
             "@twitter_text__pest_stack_guard-1.0.1//:pest_stack_guard",  # s390x-unknown-linux-gnu
+        ],
+        "@rules_rust//rust/platform:sparc64-unknown-netbsd": [
+            "@twitter_text__pest_stack_guard-1.0.1//:pest_stack_guard",  # sparc64-unknown-netbsd
+        ],
+        "@rules_rust//rust/platform:sparc64-unknown-openbsd": [
+            "@twitter_text__pest_stack_guard-1.0.1//:pest_stack_guard",  # sparc64-unknown-openbsd
         ],
         "@rules_rust//rust/platform:x86_64-apple-darwin": [
             "@twitter_text__pest_stack_guard-1.0.1//:pest_stack_guard",  # x86_64-apple-darwin

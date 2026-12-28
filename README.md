@@ -108,12 +108,12 @@ The grammar processes entities in this order to resolve ambiguities:
 
 Bazel downloads nearly all of these. They are listed to show which versions the project is built and tested with. The exception is Ruby, which must be installed on the host because the bindings build against the system Ruby.
 
-- **Rust**: 1.99.1 (edition 2021 under Bazel)
+- **Rust**: 1.101.0 (edition 2024)
 - **Bazel**: 9 (use [bazelisk](https://github.com/bazelbuild/bazelisk))
 - **LLVM**: 17.0.6 (hermetic toolchain with a Debian sysroot on Linux)
 - **Python**: 3.12
 - **Java**: Temurin JDK 25
-- **Swift**: 6.4.0 hermetic toolchain on Linux; Xcode's toolchain on macOS
+- **Swift**: 6.4.3 hermetic toolchain on Linux; Xcode's toolchain on macOS
 - **Ruby**: 3.4.1+ on the host (requires libyaml: `brew install libyaml` on macOS)
 - **Unicode data**: [emojis](https://github.com/rossmacarthur/emojis) 0.9.1 for emoji and [unicode-normalization](https://github.com/unicode-rs/unicode-normalization) 0.1.26 for NFC, both at Unicode 18.0
 

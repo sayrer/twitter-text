@@ -109,7 +109,7 @@ rust_proc_macro(
     }),
     version = "0.9.1",
     deps = [
-        "@twitter_text__proc-macro2-1.0.107//:proc_macro2",
+        "@twitter_text__proc-macro2-1.0.113//:proc_macro2",
         "@twitter_text__quote-1.0.47//:quote",
         "@twitter_text__syn-2.0.119//:syn",
     ],

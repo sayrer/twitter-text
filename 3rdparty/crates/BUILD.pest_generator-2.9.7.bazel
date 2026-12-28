@@ -114,8 +114,8 @@ rust_library(
     deps = [
         "@twitter_text__pest-2.9.7//:pest",
         "@twitter_text__pest_meta-2.9.7//:pest_meta",
-        "@twitter_text__proc-macro2-1.0.107//:proc_macro2",
+        "@twitter_text__proc-macro2-1.0.113//:proc_macro2",
         "@twitter_text__quote-1.0.47//:quote",
-        "@twitter_text__syn-3.0.10//:syn",
+        "@twitter_text__syn-3.0.12//:syn",
     ],
 )

@@ -114,6 +114,6 @@ rust_library(
     }),
     version = "8.0.0",
     deps = [
-        "@twitter_text__memchr-2.8.3//:memchr",
+        "@twitter_text__memchr-2.8.4//:memchr",
     ],
 )

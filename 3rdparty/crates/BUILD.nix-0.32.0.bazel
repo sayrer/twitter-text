@@ -121,7 +121,7 @@ rust_library(
         ":build_script_build",
         "@twitter_text__bitflags-2.13.2//:bitflags",
         "@twitter_text__cfg-if-1.0.5//:cfg_if",
-        "@twitter_text__libc-0.2.191//:libc",
+        "@twitter_text__libc-0.2.192//:libc",
     ],
 )
 

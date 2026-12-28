@@ -132,7 +132,7 @@ rust_library(
     deps = [
         ":build_script_build",
         "@twitter_text__glob-0.3.4//:glob",
-        "@twitter_text__libc-0.2.191//:libc",
+        "@twitter_text__libc-0.2.192//:libc",
         "@twitter_text__libloading-0.8.9//:libloading",
     ],
 )

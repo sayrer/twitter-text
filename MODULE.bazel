@@ -14,15 +14,15 @@ ruby_version_check(name = "ruby_version_check")
 
 bazel_dep(name = "bazel_skylib", version = "1.9.2")
 bazel_dep(name = "googletest", version = "1.18.0.bcr.1")
-bazel_dep(name = "rules_rust", version = "0.75.0")
-bazel_dep(name = "rules_rust_wasm_bindgen", version = "0.75.0")
+bazel_dep(name = "rules_rust", version = "0.76.2")
+bazel_dep(name = "rules_rust_wasm_bindgen", version = "0.76.2")
 
 # apple_support MUST come before rules_cc for proper toolchain selection on macOS
-bazel_dep(name = "apple_support", version = "2.12.0")
-bazel_dep(name = "rules_cc", version = "0.2.28")
+bazel_dep(name = "apple_support", version = "2.14.0")
+bazel_dep(name = "rules_cc", version = "0.2.31")
 bazel_dep(name = "cxx.rs", version = "1.0.205")
 bazel_dep(name = "rules_ruby", version = "1.0.0-rc2")
-bazel_dep(name = "rules_apple", version = "5.4.0")
+bazel_dep(name = "rules_apple", version = "5.5.0")
 
 # Apple CC toolchain for macOS (required for swift_test with XCTest)
 apple_cc_configure = use_extension(
@@ -31,19 +31,19 @@ apple_cc_configure = use_extension(
 )
 use_repo(apple_cc_configure, "local_config_apple_cc", "local_config_apple_cc_toolchains")
 
-bazel_dep(name = "rules_java", version = "9.9.0")
-bazel_dep(name = "rules_jvm_external", version = "7.2")
-bazel_dep(name = "rules_python", version = "2.5.1")
+bazel_dep(name = "rules_java", version = "10.0.0")
+bazel_dep(name = "rules_jvm_external", version = "7.3")
+bazel_dep(name = "rules_python", version = "2.5.2")
 bazel_dep(name = "rules_shell", version = "0.10.0")
-bazel_dep(name = "rules_swift", version = "4.3.0")
+bazel_dep(name = "rules_swift", version = "4.5.0")
 
 # nlohmann_json needs a .bcr.N revision that adds the cc_library load for Bazel 9
-bazel_dep(name = "nlohmann_json", version = "3.12.0.bcr.2")
+bazel_dep(name = "nlohmann_json", version = "3.12.0.bcr.3")
 bazel_dep(name = "platforms", version = "1.1.0")
 
 # yams 6.2.2 ships the rules_cc load and swift_interop_hint upstream, so the
 # local patch that used to add them is no longer needed.
-bazel_dep(name = "yams", version = "6.2.2")
+bazel_dep(name = "yams", version = "6.4.0")
 bazel_dep(name = "aspect_rules_js", version = "3.6.1")
 bazel_dep(name = "rules_nodejs", version = "6.7.7")
 
@@ -57,10 +57,10 @@ maven = use_extension("@rules_jvm_external//:extensions.bzl", "maven")
 maven.install(
     artifacts = [
         "junit:junit:4.13.2",
-        "com.fasterxml.jackson.core:jackson-databind:2.23.0",
-        "com.fasterxml.jackson.core:jackson-core:2.23.0",
+        "com.fasterxml.jackson.core:jackson-databind:2.23.1",
+        "com.fasterxml.jackson.core:jackson-core:2.23.1",
         "com.fasterxml.jackson.core:jackson-annotations:2.23",
-        "com.fasterxml.jackson.dataformat:jackson-dataformat-yaml:2.23.0",
+        "com.fasterxml.jackson.dataformat:jackson-dataformat-yaml:2.23.1",
         "com.google.code.findbugs:jsr305:3.0.2",
     ],
     # rules_rust_wasm_bindgen pulls in protobuf, which also contributes to the
@@ -90,9 +90,9 @@ cc_library(
     visibility = ["//visibility:public"],
 )
     """,
-    sha256 = "c642ae9b75fee120b2d96c712538bd2cf283228d2337df2cf2988e3c02678ef4",
-    strip_prefix = "libyaml-0.2.5",
-    urls = ["https://github.com/yaml/libyaml/archive/refs/tags/0.2.5.tar.gz"],
+    sha256 = "7f76964485c67dc4e1537fdfd4ad5c8772bcef501c5451b617e43f831034994e",
+    strip_prefix = "libyaml-0.2.7",
+    urls = ["https://github.com/yaml/libyaml/archive/refs/tags/0.2.7.tar.gz"],
 )
 
 http_archive(
@@ -106,9 +106,9 @@ cc_library(
     visibility = ["//visibility:public"],
 )
     """,
-    sha256 = "bb329a0a2cd0274d05519d61c667c062e06990d72e125ee2dfa8de64f0119d16",
-    strip_prefix = "zlib-1.3.2",
-    urls = ["https://github.com/madler/zlib/releases/download/v1.3.2/zlib-1.3.2.tar.gz"],
+    sha256 = "02dd159783677a749c04adbdd02b55b8a2bcc7e054f51b76b549199a916ad584",
+    strip_prefix = "zlib-1.4",
+    urls = ["https://github.com/madler/zlib/releases/download/v1.4/zlib-1.4.tar.gz"],
 )
 
 http_archive(
@@ -139,7 +139,7 @@ cc_library(
 #
 # macOS keeps using the Xcode toolchain that rules_swift configures natively;
 # only the Linux platforms are pinned here.
-SWIFT_VERSION = "6.4.2"
+SWIFT_VERSION = "6.4.3"
 
 swift = use_extension("@rules_swift//swift:extensions.bzl", "swift")
 
@@ -149,8 +149,8 @@ swift = use_extension("@rules_swift//swift:extensions.bzl", "swift")
 swift.toolchain(
     name = "swift_toolchain",
     platform_sha256 = {
-        "ubuntu22.04": "c3081b1817117c66e4764d2a148357d997200048922c778b0f08c795833ae06d",
-        "ubuntu22.04-aarch64": "2f56ac2f5aa647beb85b27b637f0ba9653413ee26894570ca33434ec041d92cc",
+        "ubuntu22.04": "2a473cb5ac4b5d2094a7d6889710bb1614985bdc64437320c1ab7007e7d4a33b",
+        "ubuntu22.04-aarch64": "dc133317b00a9e95516601693a0f7a82bf1a5ea9a8d18fbad41d16e72755b652",
     },
     swift_version = SWIFT_VERSION,
 )
@@ -211,7 +211,7 @@ debian_sysroot(
     },
 )
 
-bazel_dep(name = "toolchains_llvm", version = "1.13.0")
+bazel_dep(name = "toolchains_llvm", version = "1.15.0")
 
 llvm = use_extension("@toolchains_llvm//toolchain/extensions:llvm.bzl", "llvm")
 llvm.toolchain(
@@ -248,37 +248,37 @@ register_toolchains("@llvm_toolchain//:all")
 
 RUST_EDITION = "2024"
 
-RUST_VERSION = "1.100.1"
+RUST_VERSION = "1.101.0"
 
-# rules_rust 0.75.0 predates this release and has no checksums for it. Taken
+# rules_rust 0.76.2 predates this release and has no checksums for it. Taken
 # from the xz_hash fields of static.rust-lang.org/dist/channel-rust-stable.toml.
 RUST_SHA256S = {
-    "rustc-1.100.1-aarch64-apple-darwin.tar.xz": "48a4996564c1abca4cc127fb6c4a074fa3f30a5a4e28541352410507dd994201",
-    "rustc-1.100.1-x86_64-apple-darwin.tar.xz": "443b5a764d1d9ab3ccd3b21d21a9fb24068efa5165eb6e202c6b53277b50db7b",
-    "rustc-1.100.1-x86_64-unknown-linux-gnu.tar.xz": "e8e8f0a79da23a7526aea34f2da59e96ea8f51e4ef5e5a3831f71f41e63a495e",
-    "rustc-1.100.1-aarch64-unknown-linux-gnu.tar.xz": "1c195c642704e29d908f784e4df6b3fd90bc792f8ac8a1b222b1dfa36c8f9e40",
-    "cargo-1.100.1-aarch64-apple-darwin.tar.xz": "cac3f5071773bce283547d7077c6503762d416f30eaf6cfdb0fca7664bd1887f",
-    "cargo-1.100.1-x86_64-apple-darwin.tar.xz": "fdca44fb047b4a105cdf507c5698fa880990d7130edeb7ba21dcf017c4c560ba",
-    "cargo-1.100.1-x86_64-unknown-linux-gnu.tar.xz": "f0a81f7ea2e3238e85fadb3b9f5bc03111ed368697a04dd350567f6ed836d638",
-    "cargo-1.100.1-aarch64-unknown-linux-gnu.tar.xz": "c1996df187de68a3b637a211424ad17988c78eed483199067333081f38989ee9",
-    "clippy-1.100.1-aarch64-apple-darwin.tar.xz": "0eb73a6b5b7c6cbf44da39f0da017b23442a500b4ba565ea880af48df10bde82",
-    "clippy-1.100.1-x86_64-apple-darwin.tar.xz": "8ba8851420710e0359caceeda1a4e050194bd61a49ad2c6b9c54b642ff51166b",
-    "clippy-1.100.1-x86_64-unknown-linux-gnu.tar.xz": "b52b5e99cefde12a46f861c39f335a4fc441e5c56bddf1f4884536ebf29a6fd7",
-    "clippy-1.100.1-aarch64-unknown-linux-gnu.tar.xz": "36a39a923464d01444ec50b61704abbeefff2f226ad1b0b12e3081f6852aad9c",
-    "rustfmt-1.100.1-aarch64-apple-darwin.tar.xz": "714c9d5f41eaaaf4b436b0880eec137a19daf98966514eeba435fdb040ea18e1",
-    "rustfmt-1.100.1-x86_64-apple-darwin.tar.xz": "6f48ad9b244211d5c1001d7550e549371a6cf1a0ed6c209cc8aec57272a2842f",
-    "rustfmt-1.100.1-x86_64-unknown-linux-gnu.tar.xz": "26c96dbf9253c9be9c340233d91ca9e385095335fd8a97a2698373e188620461",
-    "rustfmt-1.100.1-aarch64-unknown-linux-gnu.tar.xz": "c6a64e6b7fd254fb1aa30c64dc41df583f55a3366f42831b1a2d3103701eeea4",
-    "llvm-tools-1.100.1-aarch64-apple-darwin.tar.xz": "82033b7ab7a1dfbf4a34e7520cc8d1c743561db5ddd26b0c555bf624dc30790f",
-    "llvm-tools-1.100.1-x86_64-apple-darwin.tar.xz": "a92c8f17729a5e2f56df2fe5b385325e9a7f3d355c6c233d904c2eeb02cffa2f",
-    "llvm-tools-1.100.1-x86_64-unknown-linux-gnu.tar.xz": "0b5daa0ac9606041741552495a5bd8824623afe723a05d7f5deb657264c696bd",
-    "llvm-tools-1.100.1-aarch64-unknown-linux-gnu.tar.xz": "9d5ffafd47bbdc409ec6e8ae7c8ed12f9b056da495d4af9d1d0ebd9f7e6ca9fa",
-    "rust-std-1.100.1-aarch64-apple-darwin.tar.xz": "8095a1b29a4ea8cc9233515a47aacc7708c2ff79a5b9b914242ce4dff1627b84",
-    "rust-std-1.100.1-x86_64-apple-darwin.tar.xz": "c3e882195d02fc6af0444a67e2929431f041d867ca1018a853acb61052108c4c",
-    "rust-std-1.100.1-x86_64-unknown-linux-gnu.tar.xz": "27c6ff8ce7d6a968dc98c74e0c214a92a1e7b61d7c2b027189040bc649a4bdc1",
-    "rust-std-1.100.1-aarch64-unknown-linux-gnu.tar.xz": "0d3133492cb063e54073458f05dc59d7ec05a944f6942f47854b6aef74b6ec26",
-    "rust-std-1.100.1-wasm32-unknown-unknown.tar.xz": "8021de8ffd8f11cd1f745fc9ea3cb3f48f6f4de453684aea7fd6e6d75c37a1f1",
-    "rust-src-1.100.1.tar.xz": "7fa2b6310c255785f6567c5745b38a7c75070703f777d0c8c53a867019b31128",
+    "rustc-1.101.0-aarch64-apple-darwin.tar.xz": "363255fc6383e76914f449499d3262fffa7cedbd1f3141f43a042656372ed1f4",
+    "rustc-1.101.0-x86_64-apple-darwin.tar.xz": "d61902508b0d27d80202540b96326879125dbb2c64c87094f095b471d6084f13",
+    "rustc-1.101.0-x86_64-unknown-linux-gnu.tar.xz": "e4b015cbd2cc8abd44ab79e97f813e9f6053069ef1cb3093829d2f25e1a6baed",
+    "rustc-1.101.0-aarch64-unknown-linux-gnu.tar.xz": "accc191a7172350b5e14938f3469e56eabd61be07633546dbd7d8191d226a16a",
+    "cargo-1.101.0-aarch64-apple-darwin.tar.xz": "b0605e3bfa84d23e6566f91c8b7451b75f45ea20bb43ebb86c646c48ddfc6d37",
+    "cargo-1.101.0-x86_64-apple-darwin.tar.xz": "af6b1252140c0588bb43a0e443844dc7969996afc3212ffcccee4a2fc3d28fa9",
+    "cargo-1.101.0-x86_64-unknown-linux-gnu.tar.xz": "3e345d27736d3fd84da125f6d9023c493bceaa3a8a6d5007cb3988a28fbca20e",
+    "cargo-1.101.0-aarch64-unknown-linux-gnu.tar.xz": "4fcfeadf7d1bf075a53fc34f2aa9bbecb8e31eb67b94703238b7c74ce6583dd8",
+    "clippy-1.101.0-aarch64-apple-darwin.tar.xz": "470a4a7607e5880a74437dd78e4465f3e55d59cdad76338abe6839dbe965e81e",
+    "clippy-1.101.0-x86_64-apple-darwin.tar.xz": "b3009cf20516ef1f6bf220614cf5a519a024aa7c9bebbba4717647b7fd6e0188",
+    "clippy-1.101.0-x86_64-unknown-linux-gnu.tar.xz": "f5c4516c2e69d95a10ee2103d723470654b9b8ab17c499827736df52299ea40f",
+    "clippy-1.101.0-aarch64-unknown-linux-gnu.tar.xz": "e52f6b3b312c23a1fad7f714aa98fc3b3622347c484f0036fe93d513adf6ed2a",
+    "rustfmt-1.101.0-aarch64-apple-darwin.tar.xz": "463ea8a5ee29ccdf249113ee369fec2cf8954333cfec1244e7f352cfea20e011",
+    "rustfmt-1.101.0-x86_64-apple-darwin.tar.xz": "3347ed5a6d4089dc834eac43054ebf2ca1355ae86a1d422993320b0ae16c49ff",
+    "rustfmt-1.101.0-x86_64-unknown-linux-gnu.tar.xz": "e7e9e6336f64abfb6931ebf86fe53f0f5a335d9f839b7e0f8e0a50ad2ea98e05",
+    "rustfmt-1.101.0-aarch64-unknown-linux-gnu.tar.xz": "81b1c4cf297b644533b65293958893f240c77a68c283f4cee33380ef9c7a7a1e",
+    "llvm-tools-1.101.0-aarch64-apple-darwin.tar.xz": "eefa29c768842aa2f5276cd81eab1d6406f92e500a31b3f8016be0c092f6ef7e",
+    "llvm-tools-1.101.0-x86_64-apple-darwin.tar.xz": "d4aa12da83991bab960e9f9b0f7eb32291ad4e35e886636b11759680f751c307",
+    "llvm-tools-1.101.0-x86_64-unknown-linux-gnu.tar.xz": "0a377880333ce9db1a1ab04d3683ccb93b96defc69a08b194702e94181dfba0c",
+    "llvm-tools-1.101.0-aarch64-unknown-linux-gnu.tar.xz": "0309569c27712fa4d69c2e88dbaba985978b2cdc1b949c541efb7b9fc867868a",
+    "rust-std-1.101.0-aarch64-apple-darwin.tar.xz": "7122678529507c84881fe191fa2be6d28014b9cbf73723853d161680bffe2b0d",
+    "rust-std-1.101.0-x86_64-apple-darwin.tar.xz": "7ba6198488cbb87776cabcb0b711f885a2f3e7fa8ec33b121c48f52c880a01f3",
+    "rust-std-1.101.0-x86_64-unknown-linux-gnu.tar.xz": "6114df92459b012144a6cdefd7779549344a115cb145d55541a51cba7719b3b4",
+    "rust-std-1.101.0-aarch64-unknown-linux-gnu.tar.xz": "dab6c2ead08407a4c2ab2b28939811caa30d52d5119ef514f38cbef621748926",
+    "rust-std-1.101.0-wasm32-unknown-unknown.tar.xz": "1ab16d107993f17138ce172dcb414fa9d382b05e937e6467847008dff3bf801a",
+    "rust-src-1.101.0.tar.xz": "3b07a7dead424a5f21ed8a09e5b6547180db934f1236b89ad3cd72a2df677256",
 }
 
 rust_ext = use_extension("@rules_rust//rust:extensions.bzl", "rust")
@@ -354,27 +354,32 @@ use_repo(
     "twitter_text",
     "twitter_text__clap-4.6.10",
     "twitter_text__cxx-1.0.205",
+    "twitter_text__cxxbridge-cmd-1.0.205",
     "twitter_text__emojis-0.9.1",
-    "twitter_text__gungraun-0.20.1",
+    "twitter_text__gungraun-0.20.2",
+    "twitter_text__gungraun-runner-0.20.2",
     "twitter_text__idna-1.1.0",
     "twitter_text__js-sys-0.3.98",
     "twitter_text__lazy_static-1.5.1",
-    "twitter_text__libc-0.2.191",
+    "twitter_text__libc-0.2.192",
     "twitter_text__log-0.4.35",
-    "twitter_text__magnus-0.9.4",
-    "twitter_text__memchr-2.8.3",
+    "twitter_text__magnus-0.9.5",
+    "twitter_text__memchr-2.8.4",
     "twitter_text__nom-8.0.0",
     "twitter_text__pest-2.9.7",
     "twitter_text__pest_derive-2.9.7",
     "twitter_text__phf-0.14.0",
+    "twitter_text__phf_generator-0.14.0",
     "twitter_text__proc-macro-error-1.0.4",
     "twitter_text__pyo3-0.30.1",
     "twitter_text__pyo3-macros-0.30.1",
-    "twitter_text__serde-1.0.229",
-    "twitter_text__serde_derive-1.0.229",
+    "twitter_text__rapidhash-4.5.1",
+    "twitter_text__serde-1.0.230",
+    "twitter_text__serde_derive-1.0.230",
     "twitter_text__serde_json-1.0.157",
     "twitter_text__serde_yaml_ng-0.10.0",
     "twitter_text__unicode-normalization-0.1.26",
+    "twitter_text__unsafe-libyaml-0.2.11",
     "twitter_text__wasm-bindgen-0.2.121",
 )
 
@@ -523,8 +528,8 @@ register_toolchains("@jdk23_toolchains//:all")
 node = use_extension("@rules_nodejs//nodejs:extensions.bzl", "node")
 
 # rules_nodejs 6.7.7 only knows Node up to 24.22.1, so the archives for this
-# release are listed here. Checksums from nodejs.org/dist/v24.22.3/SHASUMS256.txt.
-NODE_VERSION = "24.22.3"
+# release are listed here. Checksums from nodejs.org/dist/v24.24.0/SHASUMS256.txt.
+NODE_VERSION = "24.24.0"
 
 node.toolchain(
     name = "nodejs",
@@ -532,22 +537,22 @@ node.toolchain(
         NODE_VERSION + "-darwin_arm64": [
             "node-v%s-darwin-arm64.tar.gz" % NODE_VERSION,
             "node-v%s-darwin-arm64" % NODE_VERSION,
-            "ff6e17d4874b76d272212b908cc020d6e815fba5a6c7eaaa06add725840307fd",
+            "a729e07b7a04780eaf657544ab0a6d6c25a64a06f835cbc4caf50d9fe4126e14",
         ],
         NODE_VERSION + "-darwin_amd64": [
             "node-v%s-darwin-x64.tar.gz" % NODE_VERSION,
             "node-v%s-darwin-x64" % NODE_VERSION,
-            "977614af0504c81045e7fd85596dbca0e5f951b96681516dadafedcca8c447f7",
+            "584e8ea7a28ae61bd74d550c23883026b6febf7c0def35588a0ff62128875272",
         ],
         NODE_VERSION + "-linux_arm64": [
             "node-v%s-linux-arm64.tar.xz" % NODE_VERSION,
             "node-v%s-linux-arm64" % NODE_VERSION,
-            "6e51a2ada00f0011cc266f65d98922b403d7ad88f809ca2aa615a5fe1ce6e86c",
+            "1d72b6c0f94bed300f455af7a57c373b1b899cf6768c51176b336a200db5de31",
         ],
         NODE_VERSION + "-linux_amd64": [
             "node-v%s-linux-x64.tar.xz" % NODE_VERSION,
             "node-v%s-linux-x64" % NODE_VERSION,
-            "4f2b175a6d53a5c617a80dba2676238a0688cef28c6da4eba35c7d844e66fcfb",
+            "e18f625c59096773a08eabc889e41a9b44a265478ca3ad36441b66f8216dde17",
         ],
     },
     node_version = NODE_VERSION,

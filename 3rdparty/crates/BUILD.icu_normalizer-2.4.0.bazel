@@ -115,7 +115,7 @@ rust_library(
         "@twitter_text__icu_collections-2.4.0//:icu_collections",
         "@twitter_text__icu_normalizer_data-2.4.0//:icu_normalizer_data",
         "@twitter_text__icu_provider-2.4.0//:icu_provider",
-        "@twitter_text__smallvec-1.16.6//:smallvec",
+        "@twitter_text__smallvec-1.16.7//:smallvec",
         "@twitter_text__zerovec-0.11.9//:zerovec",
     ],
 )

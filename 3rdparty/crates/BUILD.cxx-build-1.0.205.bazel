@@ -109,12 +109,12 @@ rust_library(
     }),
     version = "1.0.205",
     deps = [
-        "@twitter_text__cc-1.12.0//:cc",
+        "@twitter_text__cc-1.16.0//:cc",
         "@twitter_text__codespan-reporting-0.13.1//:codespan_reporting",
-        "@twitter_text__indexmap-2.14.2//:indexmap",
-        "@twitter_text__proc-macro2-1.0.107//:proc_macro2",
+        "@twitter_text__indexmap-2.15.0//:indexmap",
+        "@twitter_text__proc-macro2-1.0.113//:proc_macro2",
         "@twitter_text__quote-1.0.47//:quote",
         "@twitter_text__scratch-1.0.9//:scratch",
-        "@twitter_text__syn-3.0.10//:syn",
+        "@twitter_text__syn-3.0.12//:syn",
     ],
 )

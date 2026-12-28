@@ -109,10 +109,10 @@ rust_library(
     }),
     version = "0.10.0",
     deps = [
-        "@twitter_text__indexmap-2.14.2//:indexmap",
+        "@twitter_text__indexmap-2.15.0//:indexmap",
         "@twitter_text__itoa-1.0.19//:itoa",
         "@twitter_text__ryu-1.0.23//:ryu",
-        "@twitter_text__serde-1.0.229//:serde",
+        "@twitter_text__serde-1.0.230//:serde",
         "@twitter_text__unsafe-libyaml-0.2.11//:unsafe_libyaml",
     ],
 )

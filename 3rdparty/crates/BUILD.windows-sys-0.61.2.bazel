@@ -38,19 +38,10 @@ rust_library(
         "Win32",
         "Win32_Foundation",
         "Win32_System",
-        "Win32_System_Console",
+        "Win32_System_Memory",
+        "Win32_System_Threading",
         "default",
-    ] + select({
-        "@rules_rust//rust/platform:aarch64-pc-windows-msvc": [
-            "Win32_System_Memory",  # aarch64-pc-windows-msvc
-            "Win32_System_Threading",  # aarch64-pc-windows-msvc
-        ],
-        "@rules_rust//rust/platform:x86_64-pc-windows-msvc": [
-            "Win32_System_Memory",  # x86_64-pc-windows-msvc
-            "Win32_System_Threading",  # x86_64-pc-windows-msvc
-        ],
-        "//conditions:default": [],
-    }),
+    ],
     crate_root = "src/lib.rs",
     edition = "2021",
     rustc_env_files = [

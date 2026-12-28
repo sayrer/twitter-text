@@ -116,7 +116,7 @@ rust_library(
     version = "1.1.0",
     deps = [
         "@twitter_text__idna_adapter-1.2.2//:idna_adapter",
-        "@twitter_text__smallvec-1.16.6//:smallvec",
+        "@twitter_text__smallvec-1.16.7//:smallvec",
         "@twitter_text__utf8_iter-1.1.0//:utf8_iter",
     ],
 )
