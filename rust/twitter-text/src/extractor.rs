@@ -268,8 +268,8 @@ pub trait Extract<'a> {
     /// Extract all URLs from the text, subject to value returned by [Extract::get_extract_url_without_protocol].
     fn extract_urls_with_indices(&self, s: &'a str) -> Self::T {
         if self.get_extract_url_without_protocol() {
-            // Early exit if no dot present (URLs without protocol need a dot)
-            if !s.contains('.') {
+            // Early exit if neither dot nor colon is present (protocol IPv6 URLs may lack '.')
+            if !s.contains('.') && !s.contains(':') {
                 return self.empty_result();
             }
             self.extract(s, |r| r == Rule::url || r == Rule::url_without_protocol)
@@ -580,7 +580,7 @@ impl Extractor {
 
             // Early exit checks
             if include_without_protocol {
-                if !s.contains('.') {
+                if !s.contains('.') && !s.contains(':') {
                     return Vec::new();
                 }
             } else if !s.contains(':') {
@@ -987,14 +987,34 @@ impl<'a> Extract<'a> for ValidatingExtractor<'a> {
         self.extract_impl(s, r_match)
     }
 
-    // Override to skip early exit - ValidatingExtractor must always scan full text
-    // to calculate weighted length, even when no URLs are present.
+    // Overrides to skip early exits - ValidatingExtractor must always scan full text
+    // to calculate weighted length and validity, even when no target entities are present.
     fn extract_urls_with_indices(&self, s: &'a str) -> Self::T {
         if self.get_extract_url_without_protocol() {
             self.extract(s, |r| r == Rule::url || r == Rule::url_without_protocol)
         } else {
             self.extract(s, |r| r == Rule::url)
         }
+    }
+
+    fn extract_hashtags_with_indices(&self, s: &'a str) -> Self::T {
+        self.extract(s, |r| r == Rule::hashtag)
+    }
+
+    fn extract_cashtags_with_indices(&self, s: &'a str) -> Self::T {
+        self.extract(s, |r| r == Rule::cashtag)
+    }
+
+    fn extract_mentioned_screennames_with_indices(&self, s: &'a str) -> Self::T {
+        self.extract(s, |r| r == Rule::username)
+    }
+
+    fn extract_mentions_or_lists_with_indices(&self, s: &'a str) -> Self::T {
+        self.extract(s, |r| r == Rule::username || r == Rule::list)
+    }
+
+    fn extract_federated_mentions_with_indices(&self, s: &'a str) -> Self::T {
+        self.extract(s, |r| r == Rule::federated_mention || r == Rule::username)
     }
 
     fn create_result(
@@ -1032,10 +1052,19 @@ impl<'a> Extract<'a> for ValidatingExtractor<'a> {
         metrics.scan(iter.by_ref(), s.len(), TrackAction::Text);
 
         let normalized_tweet_offset: i32 = self.ld.original_length - self.ld.normalized_length;
-        let scaled_weighted_length = metrics.weighted_count / self.config.scale;
+        let scaled_weighted_length = if self.config.scale > 0 {
+            metrics.weighted_count / self.config.scale
+        } else {
+            0
+        };
         let is_valid =
             metrics.is_valid && scaled_weighted_length <= self.config.max_weighted_tweet_length;
-        let permillage = scaled_weighted_length * 1000 / self.config.max_weighted_tweet_length;
+        let permillage = if self.config.max_weighted_tweet_length > 0 {
+            ((scaled_weighted_length as i64 * 1000) / self.config.max_weighted_tweet_length as i64)
+                as i32
+        } else {
+            0
+        };
 
         let results = TwitterTextParseResults::new(
             scaled_weighted_length,
@@ -1053,12 +1082,13 @@ impl<'a> Extract<'a> for ValidatingExtractor<'a> {
     }
 
     fn mention_result(&self, s: &'a str, entity: Option<Pair<'a>>) -> MentionResult<'a> {
+        let results = self.extract_entities_with_indices(s);
         match entity {
             Some(_e) => {
-                let results = self.extract_entities_with_indices(s);
-                MentionResult::new(results.parse_results, Some(results.entities[0].clone()))
+                let mention = results.entities.into_iter().find(|e| e.t == Type::MENTION);
+                MentionResult::new(results.parse_results, mention)
             }
-            None => MentionResult::new(TwitterTextParseResults::empty(), None),
+            None => MentionResult::new(results.parse_results, None),
         }
     }
 
@@ -1407,8 +1437,10 @@ fn validate_url(p: Pair, requires_exact_tld: bool, parser_backend: ParserBackend
                             let url_len = original.len();
                             let after_domain = url_len - domain_end_in_url;
                             let total_trim = domain_trim + after_domain;
-                            // Still need punycode validation on the trimmed domain
-                            return Some(total_trim);
+                            let trimmed_url = &original[..url_len - total_trim];
+                            if valid_punycode_str(trimmed_url, trimmed_domain) {
+                                return Some(total_trim);
+                            }
                         }
                     }
                     return None;
@@ -1435,7 +1467,13 @@ fn validate_url(p: Pair, requires_exact_tld: bool, parser_backend: ParserBackend
                         let url_len = original.len();
                         let after_domain = url_len - domain_end_in_url;
                         let total_trim = domain_trim + after_domain;
-                        Some(total_trim)
+                        let trimmed_url = &original[..url_len - total_trim];
+                        let trimmed_domain = &domain[..valid_domain_len];
+                        if valid_punycode_str(trimmed_url, trimmed_domain) {
+                            Some(total_trim)
+                        } else {
+                            None
+                        }
                     }
                 }
                 None => None,
@@ -1465,7 +1503,7 @@ fn validate_url_nom(entity: &NomEntity, requires_exact_tld: bool) -> Option<usiz
     let domain = &original[host_start..host_end];
 
     // For t.co, skip TLD validation - it's hardcoded
-    if domain == "t.co" {
+    if domain.eq_ignore_ascii_case("t.co") {
         return if valid_punycode_str(original, domain) {
             Some(0)
         } else {
@@ -1485,7 +1523,10 @@ fn validate_url_nom(entity: &NomEntity, requires_exact_tld: bool) -> Option<usiz
                 if is_valid_tld_case_insensitive(tld) {
                     let after_domain = original.len() - host_end;
                     let total_trim = domain_trim + after_domain;
-                    return Some(total_trim);
+                    let trimmed_url = &original[..original.len() - total_trim];
+                    if valid_punycode_str(trimmed_url, trimmed_domain) {
+                        return Some(total_trim);
+                    }
                 }
             }
             return None;
@@ -1508,7 +1549,13 @@ fn validate_url_nom(entity: &NomEntity, requires_exact_tld: bool) -> Option<usiz
                 // Need to trim domain - also trim everything after the domain
                 let after_domain = original.len() - host_end;
                 let total_trim = domain_trim + after_domain;
-                Some(total_trim)
+                let trimmed_url = &original[..original.len() - total_trim];
+                let trimmed_domain = &domain[..valid_domain_len];
+                if valid_punycode_str(trimmed_url, trimmed_domain) {
+                    Some(total_trim)
+                } else {
+                    None
+                }
             }
         }
         None => None,
@@ -1529,7 +1576,13 @@ fn valid_punycode_str(original: &str, domain: &str) -> bool {
     match result {
         Ok(s) => {
             // Check that the ASCII form isn't too long for the URL
-            let has_protocol = original.starts_with("http://") || original.starts_with("https://");
+            let orig_bytes = original.as_bytes();
+            let has_protocol = orig_bytes
+                .get(..7)
+                .is_some_and(|b| b.eq_ignore_ascii_case(b"http://"))
+                || orig_bytes
+                    .get(..8)
+                    .is_some_and(|b| b.eq_ignore_ascii_case(b"https://"));
             length_check(original, domain, &s, has_protocol)
         }
         Err(_) => false,

@@ -7,13 +7,19 @@
 //! This module provides a permissive emoji matcher that identifies potential
 //! emoji sequences. The actual validation is done externally via the `emojis` crate.
 
+/// Check if a character is a Regional Indicator Symbol (used in flag pairs).
+#[inline]
+fn is_regional_indicator(c: char) -> bool {
+    ('\u{1f1e6}'..='\u{1f1ff}').contains(&c)
+}
+
 /// Check if a character can start an emoji sequence.
 pub fn is_emoji_start(c: char) -> bool {
     matches!(c,
         // Copyright and Registered
         '\u{00a9}' | '\u{00ae}' |
-        // Various symbols in the 2xxx-3xxx range
-        '\u{203c}'..='\u{3299}' |
+        // Various symbols in the 2xxx range and CJK emoji symbols (excluding Hiragana/Katakana/CJK punctuation)
+        '\u{203c}'..='\u{2bff}' | '\u{3030}' | '\u{303d}' | '\u{3297}' | '\u{3299}' |
         // Main emoji blocks (includes regional indicators)
         '\u{1f000}'..='\u{1faff}' |
         // Keycap base characters
@@ -23,16 +29,14 @@ pub fn is_emoji_start(c: char) -> bool {
 
 /// Check if a character is a non-ZWJ emoji modifier/continuation.
 /// These can follow an emoji without ZWJ.
+/// NOTE: Regional indicators are intentionally excluded here so adjacent flags
+/// (e.g. 🇺🇸🇬🇧) and emoji+flag (e.g. 😀🇺🇸) are not merged into one invalid token.
 fn is_emoji_modifier(c: char) -> bool {
     matches!(c,
         // Skin tone modifiers
         '\u{1f3fb}'..='\u{1f3ff}' |
         // Variation selectors
         '\u{fe0e}' | '\u{fe0f}' |
-        // Keycap combining mark
-        '\u{20e3}' |
-        // Regional indicators (for flags - second one combines with first)
-        '\u{1f1e0}'..='\u{1f1ff}' |
         // Tag characters (for subdivision flags like 🏴󠁧󠁢󠁥󠁮󠁧󠁿)
         '\u{e0000}'..='\u{e007f}'
     )
@@ -51,6 +55,17 @@ pub fn try_parse_emoji(input: &str) -> Option<(&str, usize)> {
     }
 
     let mut consumed = first.len_utf8();
+
+    // Flag emoji: exactly two Regional Indicator Symbols (e.g. 🇺🇸)
+    if is_regional_indicator(first) {
+        if let Some(second) = chars.next()
+            && is_regional_indicator(second)
+        {
+            consumed += second.len_utf8();
+            return Some((&input[..consumed], consumed));
+        }
+        return None;
+    }
 
     // For keycap sequences (#, *, 0-9), we need to check for FE0F and 20E3
     if matches!(first, '#' | '*' | '0'..='9') {

@@ -75,19 +75,21 @@ fn validate(assertions: Vec<Assertion>, vf: &ValidationFn) {
 
 #[test]
 fn test_validator() {
-    let manifest: Manifest = serde_yaml_ng::from_str(MANIFEST_YML).expect("Error parsing yaml");
-    let validator = Validator::new();
+    for parser_backend in all_parser_backends() {
+        let manifest: Manifest = serde_yaml_ng::from_str(MANIFEST_YML).expect("Error parsing yaml");
+        let validator = Validator::with_parser_backend(parser_backend);
 
-    validate(manifest.tests.tweets, &|s| validator.is_valid_tweet(s));
-    validate(manifest.tests.usernames, &|s| {
-        validator.is_valid_username(s)
-    });
-    validate(manifest.tests.lists, &|s| validator.is_valid_list(s));
-    validate(manifest.tests.hashtags, &|s| validator.is_valid_hashtag(s));
-    validate(manifest.tests.urls, &|s| validator.is_valid_url(s));
-    validate(manifest.tests.urls_without_protocol, &|s| {
-        validator.is_valid_url_without_protocol(s)
-    });
+        validate(manifest.tests.tweets, &|s| validator.is_valid_tweet(s));
+        validate(manifest.tests.usernames, &|s| {
+            validator.is_valid_username(s)
+        });
+        validate(manifest.tests.lists, &|s| validator.is_valid_list(s));
+        validate(manifest.tests.hashtags, &|s| validator.is_valid_hashtag(s));
+        validate(manifest.tests.urls, &|s| validator.is_valid_url(s));
+        validate(manifest.tests.urls_without_protocol, &|s| {
+            validator.is_valid_url_without_protocol(s)
+        });
+    }
 }
 
 fn validate_weighting(

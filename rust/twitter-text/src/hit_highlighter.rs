@@ -39,51 +39,105 @@ impl HitHighlighter {
         }
 
         let mut builder = HighlightBuilder::new(text, &self.highlight_tag, &hits);
+        let mut state = WalkState {
+            hit_idx: 0,
+            tag_open: false,
+            open_depth: 0,
+        };
         if let Ok(pairs) = HighlightParser::parse(Rule::hit_text, text) {
-            Self::walk(pairs, &hits[..], &mut builder);
+            Self::walk(pairs, &hits[..], &mut builder, &mut state, 0);
+        } else {
+            // Fallback for text that isn't well-formed HTML (e.g. bare '<'):
+            // highlight directly as plain text instead of returning an empty string.
+            Self::highlight_text(text, &hits[..], &mut builder, &mut state, 0);
+            if state.tag_open {
+                builder.append_close();
+            }
         }
 
         builder.buffer()
     }
 
-    fn walk(pairs: Pairs<Rule>, hits: &[Hit], builder: &mut HighlightBuilder) -> usize {
-        let mut start = 0;
-        let mut tag_open = false;
+    fn highlight_text(
+        s: &str,
+        hits: &[Hit],
+        builder: &mut HighlightBuilder,
+        state: &mut WalkState,
+        depth: usize,
+    ) {
+        for c in s.chars() {
+            // Skip any empty or inverted hits (start >= end)
+            while let Some(hit) = hits.get(state.hit_idx) {
+                if hit.0 >= hit.1 {
+                    state.hit_idx += 1;
+                } else {
+                    break;
+                }
+            }
+            if !state.tag_open
+                && let Some(hit) = hits.get(state.hit_idx)
+                && builder.count() == hit.0
+            {
+                builder.append_open();
+                state.tag_open = true;
+                state.open_depth = depth;
+                state.hit_idx += 1;
+            }
+            builder.append_char(c);
+            if state.tag_open
+                && depth == state.open_depth
+                && builder.count() >= hits[state.hit_idx - 1].1
+            {
+                builder.append_close();
+                state.tag_open = false;
+            }
+        }
+    }
 
+    fn walk(
+        pairs: Pairs<Rule>,
+        hits: &[Hit],
+        builder: &mut HighlightBuilder,
+        state: &mut WalkState,
+        depth: usize,
+    ) {
         for pair in pairs {
             let rule = pair.as_rule();
             match rule {
-                Rule::element => start += Self::walk(pair.into_inner(), &hits[start..], builder),
+                Rule::element => {
+                    Self::walk(pair.into_inner(), hits, builder, state, depth + 1);
+                    // If a hit opened at this depth ended inside the child element,
+                    // close the highlight tag immediately after the element's end tag
+                    // to preserve valid HTML nesting.
+                    if state.tag_open
+                        && depth == state.open_depth
+                        && builder.count() >= hits[state.hit_idx - 1].1
+                    {
+                        builder.append_close();
+                        state.tag_open = false;
+                    }
+                }
                 Rule::start_tag => builder.append_tag(pair.as_span().as_str()),
                 Rule::end_tag => builder.append_tag(pair.as_span().as_str()),
                 Rule::text => {
-                    let span = pair.as_span();
-                    for c in span.as_str().chars() {
-                        if let Some(hit) = hits.get(start)
-                            && builder.count() == hit.0
-                        {
-                            builder.append_open();
-                            tag_open = true;
-                            start += 1;
-                        }
-                        builder.append_char(c);
-                        if tag_open && builder.count() == hits[start - 1].1 {
-                            builder.append_close();
-                            tag_open = false;
-                        }
-                    }
+                    Self::highlight_text(pair.as_span().as_str(), hits, builder, state, depth);
                 }
                 Rule::EOI => {
-                    if tag_open && builder.count() == hits[start - 1].1 {
+                    if state.tag_open {
                         builder.append_close();
+                        state.tag_open = false;
                     }
                 }
                 _ => unreachable!("Should only match silent rules."),
             }
         }
-
-        start
     }
+}
+
+struct WalkState {
+    hit_idx: usize,
+    tag_open: bool,
+    open_depth: usize,
 }
 
 struct HighlightBuilder {

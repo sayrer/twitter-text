@@ -24,15 +24,16 @@ pub fn is_hashtag_letter_or_mark(c: char) -> bool {
         return c.is_ascii_alphabetic();
     }
 
-    // Fast path for CJK/Kana ranges (all letters, very common in non-ASCII tweets)
-    // These ranges contain only letters - no need for table lookup
-    if cp >= 0x3040 {
-        if cp <= 0x9FFF {
-            // Hiragana (3040-309F), Katakana (30A0-30FF), CJK (4E00-9FFF)
-            return cp <= 0x30FF || cp >= 0x4E00;
+    // Fast path for CJK/Kana/Hangul letter-only subranges (avoiding non-letter
+    // symbols/punctuation like U+309B ゛, U+309C ゜, U+30A0 ゠, U+30FB ・ and
+    // unassigned code points, which must fall through to pest::unicode).
+    if cp >= 0x3041 {
+        if cp <= 0x3096 || (0x30A1..=0x30FA).contains(&cp) {
+            // Hiragana letters (3041-3096) and Katakana letters (30A1-30FA)
+            return true;
         }
-        if (0xAC00..=0xD7AF).contains(&cp) {
-            // Hangul Syllables
+        if (0x4E00..=0x9FEF).contains(&cp) || (0xAC00..=0xD7A3).contains(&cp) {
+            // CJK Unified Ideographs (assigned base block) and Hangul Syllables (AC00-D7A3)
             return true;
         }
     }
@@ -123,14 +124,15 @@ pub fn parse_hashtag(input: &str) -> IResult<&str, &str> {
 }
 
 /// Check if the character before a potential hashtag is valid.
-/// Hashtags should not be preceded by &, or a letter/mark.
+/// Hashtags should not be preceded by &, a letter/mark, or a hashtag special char
+/// (digits, underscore, Katakana middle dot, etc. — matching Twitter's HASHTAG_LETTERS_NUMERALS).
 /// Exception: variation selectors (FE0E, FE0F) are allowed.
 pub fn valid_hashtag_predecessor(c: char) -> bool {
     // Variation selectors are allowed before hashtags
     if c == '\u{fe0e}' || c == '\u{fe0f}' {
         return true;
     }
-    c != '&' && !is_hashtag_letter_or_mark(c)
+    c != '&' && !is_hashtag_letter_or_mark(c) && !is_hashtag_special(c)
 }
 
 #[cfg(test)]
@@ -196,5 +198,19 @@ mod tests {
         let (remaining, matched) = result.unwrap();
         assert_eq!(matched, "#hello");
         assert_eq!(remaining, " world");
+    }
+
+    #[test]
+    fn test_is_hashtag_letter_or_mark_matches_pest_unicode_for_all_chars() {
+        for c in '\0'..=char::MAX {
+            let expected = pest::unicode::LETTER(c) || pest::unicode::MARK(c);
+            assert_eq!(
+                is_hashtag_letter_or_mark(c),
+                expected,
+                "Mismatch for U+{:04X} ({:?})",
+                c as u32,
+                c
+            );
+        }
     }
 }

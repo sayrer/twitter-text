@@ -171,13 +171,13 @@ pub extern "C" fn twitter_text_extractor_extract_urls(
         };
     }
 
-    let mut c_strings: Vec<*mut c_char> = urls
+    let c_strings: Box<[*mut c_char]> = urls
         .into_iter()
         .map(|s| CString::new(s).unwrap_or_default().into_raw())
-        .collect();
+        .collect::<Vec<_>>()
+        .into_boxed_slice();
 
-    let strings_ptr = c_strings.as_mut_ptr();
-    std::mem::forget(c_strings);
+    let strings_ptr = Box::into_raw(c_strings) as *mut *mut c_char;
 
     CStringArray {
         strings: strings_ptr,
@@ -219,10 +219,13 @@ pub extern "C" fn twitter_text_extractor_extract_urls_with_indices(
         };
     }
 
-    let mut c_entities: Vec<CEntity> = entities.into_iter().map(|e| e.into()).collect();
+    let c_entities: Box<[CEntity]> = entities
+        .into_iter()
+        .map(|e| e.into())
+        .collect::<Vec<_>>()
+        .into_boxed_slice();
 
-    let entities_ptr = c_entities.as_mut_ptr();
-    std::mem::forget(c_entities);
+    let entities_ptr = Box::into_raw(c_entities) as *mut CEntity;
 
     CEntityArray {
         entities: entities_ptr,
@@ -264,13 +267,13 @@ pub extern "C" fn twitter_text_extractor_extract_hashtags(
         };
     }
 
-    let mut c_strings: Vec<*mut c_char> = hashtags
+    let c_strings: Box<[*mut c_char]> = hashtags
         .into_iter()
         .map(|s| CString::new(s).unwrap_or_default().into_raw())
-        .collect();
+        .collect::<Vec<_>>()
+        .into_boxed_slice();
 
-    let strings_ptr = c_strings.as_mut_ptr();
-    std::mem::forget(c_strings);
+    let strings_ptr = Box::into_raw(c_strings) as *mut *mut c_char;
 
     CStringArray {
         strings: strings_ptr,
@@ -312,10 +315,13 @@ pub extern "C" fn twitter_text_extractor_extract_hashtags_with_indices(
         };
     }
 
-    let mut c_entities: Vec<CEntity> = entities.into_iter().map(|e| e.into()).collect();
+    let c_entities: Box<[CEntity]> = entities
+        .into_iter()
+        .map(|e| e.into())
+        .collect::<Vec<_>>()
+        .into_boxed_slice();
 
-    let entities_ptr = c_entities.as_mut_ptr();
-    std::mem::forget(c_entities);
+    let entities_ptr = Box::into_raw(c_entities) as *mut CEntity;
 
     CEntityArray {
         entities: entities_ptr,
@@ -357,13 +363,13 @@ pub extern "C" fn twitter_text_extractor_extract_cashtags(
         };
     }
 
-    let mut c_strings: Vec<*mut c_char> = cashtags
+    let c_strings: Box<[*mut c_char]> = cashtags
         .into_iter()
         .map(|s| CString::new(s).unwrap_or_default().into_raw())
-        .collect();
+        .collect::<Vec<_>>()
+        .into_boxed_slice();
 
-    let strings_ptr = c_strings.as_mut_ptr();
-    std::mem::forget(c_strings);
+    let strings_ptr = Box::into_raw(c_strings) as *mut *mut c_char;
 
     CStringArray {
         strings: strings_ptr,
@@ -405,10 +411,13 @@ pub extern "C" fn twitter_text_extractor_extract_cashtags_with_indices(
         };
     }
 
-    let mut c_entities: Vec<CEntity> = entities.into_iter().map(|e| e.into()).collect();
+    let c_entities: Box<[CEntity]> = entities
+        .into_iter()
+        .map(|e| e.into())
+        .collect::<Vec<_>>()
+        .into_boxed_slice();
 
-    let entities_ptr = c_entities.as_mut_ptr();
-    std::mem::forget(c_entities);
+    let entities_ptr = Box::into_raw(c_entities) as *mut CEntity;
 
     CEntityArray {
         entities: entities_ptr,
@@ -450,13 +459,13 @@ pub extern "C" fn twitter_text_extractor_extract_mentioned_screennames(
         };
     }
 
-    let mut c_strings: Vec<*mut c_char> = screennames
+    let c_strings: Box<[*mut c_char]> = screennames
         .into_iter()
         .map(|s| CString::new(s).unwrap_or_default().into_raw())
-        .collect();
+        .collect::<Vec<_>>()
+        .into_boxed_slice();
 
-    let strings_ptr = c_strings.as_mut_ptr();
-    std::mem::forget(c_strings);
+    let strings_ptr = Box::into_raw(c_strings) as *mut *mut c_char;
 
     CStringArray {
         strings: strings_ptr,
@@ -498,10 +507,13 @@ pub extern "C" fn twitter_text_extractor_extract_mentioned_screennames_with_indi
         };
     }
 
-    let mut c_entities: Vec<CEntity> = entities.into_iter().map(|e| e.into()).collect();
+    let c_entities: Box<[CEntity]> = entities
+        .into_iter()
+        .map(|e| e.into())
+        .collect::<Vec<_>>()
+        .into_boxed_slice();
 
-    let entities_ptr = c_entities.as_mut_ptr();
-    std::mem::forget(c_entities);
+    let entities_ptr = Box::into_raw(c_entities) as *mut CEntity;
 
     CEntityArray {
         entities: entities_ptr,
@@ -543,10 +555,13 @@ pub extern "C" fn twitter_text_extractor_extract_mentions_or_lists_with_indices(
         };
     }
 
-    let mut c_entities: Vec<CEntity> = entities.into_iter().map(|e| e.into()).collect();
+    let c_entities: Box<[CEntity]> = entities
+        .into_iter()
+        .map(|e| e.into())
+        .collect::<Vec<_>>()
+        .into_boxed_slice();
 
-    let entities_ptr = c_entities.as_mut_ptr();
-    std::mem::forget(c_entities);
+    let entities_ptr = Box::into_raw(c_entities) as *mut CEntity;
 
     CEntityArray {
         entities: entities_ptr,
@@ -613,13 +628,13 @@ pub extern "C" fn twitter_text_extractor_extract_federated_mentions(
         };
     }
 
-    let mut c_strings: Vec<*mut c_char> = mentions
+    let c_strings: Box<[*mut c_char]> = mentions
         .into_iter()
         .map(|s| CString::new(s).unwrap_or_default().into_raw())
-        .collect();
+        .collect::<Vec<_>>()
+        .into_boxed_slice();
 
-    let strings_ptr = c_strings.as_mut_ptr();
-    std::mem::forget(c_strings);
+    let strings_ptr = Box::into_raw(c_strings) as *mut *mut c_char;
 
     CStringArray {
         strings: strings_ptr,
@@ -661,10 +676,13 @@ pub extern "C" fn twitter_text_extractor_extract_federated_mentions_with_indices
         };
     }
 
-    let mut c_entities: Vec<CEntity> = entities.into_iter().map(|e| e.into()).collect();
+    let c_entities: Box<[CEntity]> = entities
+        .into_iter()
+        .map(|e| e.into())
+        .collect::<Vec<_>>()
+        .into_boxed_slice();
 
-    let entities_ptr = c_entities.as_mut_ptr();
-    std::mem::forget(c_entities);
+    let entities_ptr = Box::into_raw(c_entities) as *mut CEntity;
 
     CEntityArray {
         entities: entities_ptr,
@@ -706,10 +724,13 @@ pub extern "C" fn twitter_text_extractor_extract_entities_with_indices(
         };
     }
 
-    let mut c_entities: Vec<CEntity> = entities.into_iter().map(|e| e.into()).collect();
+    let c_entities: Box<[CEntity]> = entities
+        .into_iter()
+        .map(|e| e.into())
+        .collect::<Vec<_>>()
+        .into_boxed_slice();
 
-    let entities_ptr = c_entities.as_mut_ptr();
-    std::mem::forget(c_entities);
+    let entities_ptr = Box::into_raw(c_entities) as *mut CEntity;
 
     CEntityArray {
         entities: entities_ptr,
@@ -751,10 +772,13 @@ pub extern "C" fn twitter_text_extractor_extract_entities_with_indices_federated
         };
     }
 
-    let mut c_entities: Vec<CEntity> = entities.into_iter().map(|e| e.into()).collect();
+    let c_entities: Box<[CEntity]> = entities
+        .into_iter()
+        .map(|e| e.into())
+        .collect::<Vec<_>>()
+        .into_boxed_slice();
 
-    let entities_ptr = c_entities.as_mut_ptr();
-    std::mem::forget(c_entities);
+    let entities_ptr = Box::into_raw(c_entities) as *mut CEntity;
 
     CEntityArray {
         entities: entities_ptr,
@@ -791,8 +815,11 @@ pub extern "C" fn twitter_text_entity_free(entity: *mut CEntity) {
 pub extern "C" fn twitter_text_entity_array_free(array: CEntityArray) {
     if !array.entities.is_null() && array.length > 0 {
         unsafe {
-            let entities = Vec::from_raw_parts(array.entities, array.length, array.length);
-            for entity in entities {
+            let entities = Box::from_raw(std::ptr::slice_from_raw_parts_mut(
+                array.entities,
+                array.length,
+            ));
+            for entity in entities.into_vec() {
                 if !entity.value.is_null() {
                     let _ = CString::from_raw(entity.value);
                 }
@@ -814,8 +841,11 @@ pub extern "C" fn twitter_text_entity_array_free(array: CEntityArray) {
 pub extern "C" fn twitter_text_string_array_free(array: CStringArray) {
     if !array.strings.is_null() && array.length > 0 {
         unsafe {
-            let strings = Vec::from_raw_parts(array.strings, array.length, array.length);
-            for string in strings {
+            let strings = Box::from_raw(std::ptr::slice_from_raw_parts_mut(
+                array.strings,
+                array.length,
+            ));
+            for string in strings.into_vec() {
                 if !string.is_null() {
                     let _ = CString::from_raw(string);
                 }
@@ -945,9 +975,13 @@ pub extern "C" fn twitter_text_validating_extractor_extract_urls_with_indices(
             length: 0,
         }
     } else {
-        let mut c_entities: Vec<CEntity> = result.entities.into_iter().map(|e| e.into()).collect();
-        let entities_ptr = c_entities.as_mut_ptr();
-        std::mem::forget(c_entities);
+        let c_entities: Box<[CEntity]> = result
+            .entities
+            .into_iter()
+            .map(|e| e.into())
+            .collect::<Vec<_>>()
+            .into_boxed_slice();
+        let entities_ptr = Box::into_raw(c_entities) as *mut CEntity;
         CEntityArray {
             entities: entities_ptr,
             length,
@@ -999,9 +1033,13 @@ pub extern "C" fn twitter_text_validating_extractor_extract_hashtags_with_indice
             length: 0,
         }
     } else {
-        let mut c_entities: Vec<CEntity> = result.entities.into_iter().map(|e| e.into()).collect();
-        let entities_ptr = c_entities.as_mut_ptr();
-        std::mem::forget(c_entities);
+        let c_entities: Box<[CEntity]> = result
+            .entities
+            .into_iter()
+            .map(|e| e.into())
+            .collect::<Vec<_>>()
+            .into_boxed_slice();
+        let entities_ptr = Box::into_raw(c_entities) as *mut CEntity;
         CEntityArray {
             entities: entities_ptr,
             length,
@@ -1053,9 +1091,13 @@ pub extern "C" fn twitter_text_validating_extractor_extract_cashtags_with_indice
             length: 0,
         }
     } else {
-        let mut c_entities: Vec<CEntity> = result.entities.into_iter().map(|e| e.into()).collect();
-        let entities_ptr = c_entities.as_mut_ptr();
-        std::mem::forget(c_entities);
+        let c_entities: Box<[CEntity]> = result
+            .entities
+            .into_iter()
+            .map(|e| e.into())
+            .collect::<Vec<_>>()
+            .into_boxed_slice();
+        let entities_ptr = Box::into_raw(c_entities) as *mut CEntity;
         CEntityArray {
             entities: entities_ptr,
             length,
@@ -1107,9 +1149,13 @@ pub extern "C" fn twitter_text_validating_extractor_extract_mentioned_screenname
             length: 0,
         }
     } else {
-        let mut c_entities: Vec<CEntity> = result.entities.into_iter().map(|e| e.into()).collect();
-        let entities_ptr = c_entities.as_mut_ptr();
-        std::mem::forget(c_entities);
+        let c_entities: Box<[CEntity]> = result
+            .entities
+            .into_iter()
+            .map(|e| e.into())
+            .collect::<Vec<_>>()
+            .into_boxed_slice();
+        let entities_ptr = Box::into_raw(c_entities) as *mut CEntity;
         CEntityArray {
             entities: entities_ptr,
             length,
@@ -1161,9 +1207,13 @@ pub extern "C" fn twitter_text_validating_extractor_extract_entities_with_indice
             length: 0,
         }
     } else {
-        let mut c_entities: Vec<CEntity> = result.entities.into_iter().map(|e| e.into()).collect();
-        let entities_ptr = c_entities.as_mut_ptr();
-        std::mem::forget(c_entities);
+        let c_entities: Box<[CEntity]> = result
+            .entities
+            .into_iter()
+            .map(|e| e.into())
+            .collect::<Vec<_>>()
+            .into_boxed_slice();
+        let entities_ptr = Box::into_raw(c_entities) as *mut CEntity;
         CEntityArray {
             entities: entities_ptr,
             length,
@@ -1250,13 +1300,13 @@ pub extern "C" fn twitter_text_validating_extractor_extract_federated_mentions(
         };
     }
 
-    let mut c_strings: Vec<*mut c_char> = mentions
+    let c_strings: Box<[*mut c_char]> = mentions
         .into_iter()
         .map(|s| CString::new(s).unwrap_or_default().into_raw())
-        .collect();
+        .collect::<Vec<_>>()
+        .into_boxed_slice();
 
-    let strings_ptr = c_strings.as_mut_ptr();
-    std::mem::forget(c_strings);
+    let strings_ptr = Box::into_raw(c_strings) as *mut *mut c_char;
 
     CStringArray {
         strings: strings_ptr,
@@ -1303,9 +1353,13 @@ pub extern "C" fn twitter_text_validating_extractor_extract_federated_mentions_w
             length: 0,
         }
     } else {
-        let mut c_entities: Vec<CEntity> = result.entities.into_iter().map(|e| e.into()).collect();
-        let entities_ptr = c_entities.as_mut_ptr();
-        std::mem::forget(c_entities);
+        let c_entities: Box<[CEntity]> = result
+            .entities
+            .into_iter()
+            .map(|e| e.into())
+            .collect::<Vec<_>>()
+            .into_boxed_slice();
+        let entities_ptr = Box::into_raw(c_entities) as *mut CEntity;
         CEntityArray {
             entities: entities_ptr,
             length,
@@ -1357,9 +1411,13 @@ pub extern "C" fn twitter_text_validating_extractor_extract_entities_with_indice
             length: 0,
         }
     } else {
-        let mut c_entities: Vec<CEntity> = result.entities.into_iter().map(|e| e.into()).collect();
-        let entities_ptr = c_entities.as_mut_ptr();
-        std::mem::forget(c_entities);
+        let c_entities: Box<[CEntity]> = result
+            .entities
+            .into_iter()
+            .map(|e| e.into())
+            .collect::<Vec<_>>()
+            .into_boxed_slice();
+        let entities_ptr = Box::into_raw(c_entities) as *mut CEntity;
         CEntityArray {
             entities: entities_ptr,
             length,

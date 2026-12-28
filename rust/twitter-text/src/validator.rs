@@ -48,7 +48,7 @@ impl Validator {
             short_url_length: 23,
             short_url_length_https: 23,
             config: twitter_text_config::config_v1().clone(),
-            extractor: Extractor::new(),
+            extractor: Extractor::with_parser_backend(parser_backend),
             parser_backend,
         }
     }
@@ -61,7 +61,7 @@ impl Validator {
             short_url_length: 23,
             short_url_length_https: 23,
             config,
-            extractor: Extractor::new(),
+            extractor: Extractor::with_parser_backend(parser_backend),
             parser_backend,
         }
     }
@@ -91,7 +91,9 @@ impl Validator {
             return false;
         }
         let list = &lists[0];
-        !list.list_slug.is_empty() && list.end as usize == s.chars().count()
+        list.start == 0
+            && !list.list_slug.is_empty()
+            && list.end as usize == s.encode_utf16().count()
     }
 
     pub fn is_valid_hashtag(&self, s: &str) -> bool {
@@ -131,7 +133,7 @@ impl Validator {
             }
             ParserBackend::Pest | ParserBackend::External => {
                 // Use Pest parser for both Pest and External modes
-                TwitterTextParser::parse(Rule::url_without_protocol, s).is_ok()
+                TwitterTextParser::parse(Rule::valid_url_without_protocol, s).is_ok()
             }
         }
     }

@@ -229,64 +229,90 @@ pub fn parse_mentions_only(input: &str) -> Vec<NomEntity<'_>> {
         };
 
         pos += at_offset;
+        let prefix_len = if bytes[pos] == b'@' { 1 } else { 3 };
 
         // Check predecessor - mentions shouldn't be preceded by certain characters
         // Exception: RT@ pattern
         if pos > 0 {
             let prev_byte = bytes[pos - 1];
-            // Check for invalid ASCII prefix characters
-            let is_invalid_prefix = prev_byte.is_ascii_alphanumeric()
-                || prev_byte == b'_'
-                || prev_byte == b'@'
-                || prev_byte == b'!'
-                || prev_byte == b'#'
-                || prev_byte == b'$'
-                || prev_byte == b'%'
-                || prev_byte == b'&'
-                || prev_byte == b'*'
-                || prev_byte == b'='
-                || prev_byte == b'/';
+            if prev_byte < 128 {
+                // Check for invalid ASCII prefix characters
+                let is_invalid_prefix = prev_byte.is_ascii_alphanumeric()
+                    || prev_byte == b'_'
+                    || prev_byte == b'@'
+                    || prev_byte == b'!'
+                    || prev_byte == b'#'
+                    || prev_byte == b'$'
+                    || prev_byte == b'%'
+                    || prev_byte == b'&'
+                    || prev_byte == b'*'
+                    || prev_byte == b'='
+                    || prev_byte == b'/';
 
-            if is_invalid_prefix {
-                // Check for RT exception
-                if !is_rt_prefix_before(input, pos) {
-                    pos += 1;
+                if is_invalid_prefix {
+                    // Check for RT exception
+                    if !is_rt_prefix_before(input, pos) {
+                        pos += prefix_len;
+                        continue;
+                    }
+                } else if !matches!(prev_byte, b' ' | b'\t' | b'\n' | b'\r')
+                    && is_inside_url_at(input, pos)
+                {
+                    pos += prefix_len;
                     continue;
                 }
-            }
-
-            // Also check for fullwidth @ (U+FF20) as predecessor
-            // UTF-8: 0xEF 0xBC 0xA0
-            if pos >= 3
-                && bytes[pos - 3] == 0xEF
-                && bytes[pos - 2] == 0xBC
-                && bytes[pos - 1] == 0xA0
-            {
-                pos += 1;
-                continue;
+            } else {
+                // Non-ASCII predecessor: reject fullwidth @ (U+FF20)
+                if pos >= 3
+                    && bytes[pos - 3] == 0xEF
+                    && bytes[pos - 2] == 0xBC
+                    && bytes[pos - 1] == 0xA0
+                {
+                    pos += prefix_len;
+                    continue;
+                }
+                if is_inside_url_at(input, pos) {
+                    pos += prefix_len;
+                    continue;
+                }
             }
         }
 
         let remaining = &input[pos..];
 
-        // Try to parse a mention (username or list)
+        // Try to parse a mention (username, list, or federated)
         if let Ok((after, (matched, mention_type))) = mention::parse_any_mention(remaining) {
-            // Check for invalid suffix (@ or latin_accent or :// or -)
-            let has_invalid_suffix = if let Some(next_char) = after.chars().next() {
-                next_char == '@'
-                    || next_char == '\u{ff20}'
-                    || next_char == '-'
-                    || url::is_latin_accent(next_char)
-                    || after.starts_with("://")
-            } else {
-                false
-            };
-
-            if !has_invalid_suffix {
-                let consumed = matched.len();
-                let entity_type = match mention_type {
-                    mention::MentionType::Federated => NomEntityType::FederatedMention,
-                    mention::MentionType::List(slug_start) => {
+            let consumed = matched.len();
+            match mention_type {
+                mention::MentionType::Federated => {
+                    // Federated mentions follow Mastodon rules and don't use Twitter's invalid suffix check
+                    let prev_char = if pos > 0 {
+                        last_char(&input[..pos])
+                    } else {
+                        None
+                    };
+                    if !prev_char.is_some_and(mention::invalid_federated_predecessor) {
+                        entities.push(NomEntity::new(
+                            NomEntityType::FederatedMention,
+                            matched,
+                            pos,
+                            pos + consumed,
+                        ));
+                    }
+                    pos += consumed;
+                    continue;
+                }
+                mention::MentionType::List(slug_start) => {
+                    let has_invalid_suffix = if let Some(next_char) = after.chars().next() {
+                        next_char == '@'
+                            || next_char == '\u{ff20}'
+                            || next_char == '-'
+                            || url::is_latin_accent(next_char)
+                            || after.starts_with("://")
+                    } else {
+                        false
+                    };
+                    if !has_invalid_suffix {
                         entities.push(NomEntity::new_list(
                             matched,
                             pos,
@@ -296,16 +322,33 @@ pub fn parse_mentions_only(input: &str) -> Vec<NomEntity<'_>> {
                         pos += consumed;
                         continue;
                     }
-                    mention::MentionType::Username => NomEntityType::Username,
-                };
-                entities.push(NomEntity::new(entity_type, matched, pos, pos + consumed));
-                pos += consumed;
-                continue;
+                }
+                mention::MentionType::Username => {
+                    let has_invalid_suffix = if let Some(next_char) = after.chars().next() {
+                        next_char == '@'
+                            || next_char == '\u{ff20}'
+                            || next_char == '-'
+                            || url::is_latin_accent(next_char)
+                            || after.starts_with("://")
+                    } else {
+                        false
+                    };
+                    if !has_invalid_suffix {
+                        entities.push(NomEntity::new(
+                            NomEntityType::Username,
+                            matched,
+                            pos,
+                            pos + consumed,
+                        ));
+                        pos += consumed;
+                        continue;
+                    }
+                }
             }
         }
 
         // Failed to parse - skip this @ and continue
-        pos += 1;
+        pos += prefix_len;
     }
 
     entities
@@ -330,15 +373,15 @@ pub fn parse_cashtags_only(input: &str) -> Vec<NomEntity<'_>> {
 
         pos += dollar_offset;
 
-        // Check predecessor - cashtags must be preceded by whitespace or start of input
+        // Check predecessor - cashtags must be preceded by whitespace (ASCII or Unicode) or start of input
         if pos > 0 {
             let prev_byte = bytes[pos - 1];
-            // Fast check for common ASCII whitespace
-            let is_space =
-                prev_byte == b' ' || prev_byte == b'\t' || prev_byte == b'\n' || prev_byte == b'\r';
+            let is_space = if prev_byte < 128 {
+                matches!(prev_byte, b' ' | b'\t' | b'\n' | b'\r' | 0x0b | 0x0c)
+            } else {
+                input[..pos].chars().last().is_some_and(common::is_space)
+            };
             if !is_space {
-                // For non-ASCII, need to check if it's Unicode whitespace
-                // But cashtags are very restrictive - only ASCII whitespace really matters
                 pos += 1;
                 continue;
             }
@@ -398,41 +441,38 @@ pub fn parse_hashtags_only(input: &str) -> Vec<NomEntity<'_>> {
         };
 
         pos += hash_offset;
+        let prefix_len = if bytes[pos] == b'#' { 1 } else { 3 };
 
         // Check predecessor - hashtags shouldn't be preceded by & or letter/mark
         if pos > 0 {
-            // Get the previous character
             let before = &input[..pos];
-            if let Some(prev_char) = before.chars().last()
+            if let Some(prev_char) = last_char(before)
                 && !hashtag::valid_hashtag_predecessor(prev_char)
             {
-                pos += 1;
+                pos += prefix_len;
                 continue;
             }
 
-            // Check if this # is part of a URL fragment (e.g., http://example.com/#hash)
-            // Look backwards for URL-like pattern without whitespace
-            if is_url_fragment_hash(before) {
-                pos += 1;
+            // Check if this # is part of a URL (e.g., http://example.com/#hash or example.com/page1#hash)
+            if is_inside_url_at(input, pos) {
+                pos += prefix_len;
                 continue;
             }
         }
 
         let remaining = &input[pos..];
 
-        // Check for invalid hashtag: # followed by URL protocol
-        let after_hash = if let Some(stripped) = remaining.strip_prefix('#') {
-            stripped
-        } else {
-            // Fullwidth #
-            &remaining[3..]
-        };
-        if after_hash.starts_with("http://")
-            || after_hash.starts_with("https://")
-            || after_hash.starts_with("HTTP://")
-            || after_hash.starts_with("HTTPS://")
+        // Check for invalid hashtag: # followed by URL protocol (case-insensitive)
+        let after_hash = &remaining[prefix_len..];
+        let after_bytes = after_hash.as_bytes();
+        if after_bytes
+            .get(..7)
+            .is_some_and(|b| b.eq_ignore_ascii_case(b"http://"))
+            || after_bytes
+                .get(..8)
+                .is_some_and(|b| b.eq_ignore_ascii_case(b"https://"))
         {
-            pos += 1;
+            pos += prefix_len;
             continue;
         }
 
@@ -450,10 +490,117 @@ pub fn parse_hashtags_only(input: &str) -> Vec<NomEntity<'_>> {
         }
 
         // Failed to parse - skip this # and continue
-        pos += 1;
+        pos += prefix_len;
     }
 
     entities
+}
+
+/// Check if a character is an invalid predecessor for a URL without protocol (UWP).
+#[inline]
+fn is_invalid_uwp_predecessor(c: char) -> bool {
+    c == '@'
+        || c == '#'
+        || c == '$'
+        || c == '\u{ff20}'
+        || c == '\u{ff03}'
+        || c == '_'
+        || c == '-'
+        || c == '.'
+        || c.is_ascii_alphanumeric()
+        || url::is_latin_accent(c)
+}
+
+/// Check if `offset` sits inside a failed protocol URL token (i.e. "://" appears
+/// before `offset` without an intervening space or CJK URL delimiter).
+#[inline]
+fn is_after_protocol_in_token(full_input: &str, offset: usize) -> bool {
+    if offset < 3 {
+        return false;
+    }
+    let before = &full_input[..offset];
+    let before_bytes = before.as_bytes();
+
+    let mut last_delim = 0;
+    for (i, &b) in before_bytes.iter().enumerate().rev() {
+        if b == b' ' || b == b'\n' || b == b'\r' || b == b'\t' {
+            last_delim = i + 1;
+            break;
+        }
+        if b >= 128 {
+            let mut start = i;
+            while start > 0 && (before_bytes[start] & 0xC0) == 0x80 {
+                start -= 1;
+            }
+            let suffix = &before[start..];
+            if let Some((j, c)) = suffix
+                .char_indices()
+                .rev()
+                .find(|(_, c)| common::is_space(*c) || is_url_delimiter(*c))
+            {
+                last_delim = start + j + c.len_utf8();
+            }
+            break;
+        }
+    }
+
+    let since_bytes = &before_bytes[last_delim..];
+    if let Some(colon_pos) = memchr::memchr(b':', since_bytes)
+        && since_bytes.get(colon_pos + 1..colon_pos + 3) == Some(b"//")
+    {
+        return true;
+    }
+    false
+}
+
+/// Check if there is a dot before the next space/EOF.
+#[inline]
+fn has_dot_before_space(input: &str) -> bool {
+    let bytes = input.as_bytes();
+    for &b in bytes {
+        if b == b'.' {
+            return true;
+        }
+        if b == b' ' || b == b'\t' || b == b'\n' || b == b'\r' {
+            return false;
+        }
+        if b >= 128 {
+            for c in input.chars() {
+                if c == '.' {
+                    return true;
+                }
+                if common::is_space(c) {
+                    return false;
+                }
+            }
+            return false;
+        }
+    }
+    false
+}
+
+/// Skip `#http://domain` or `@http://domain` invalid prefix+protocol+domain sequences.
+fn skip_prefix_protocol_domain(after_prefix: &str) -> usize {
+    let b = after_prefix.as_bytes();
+    let proto_len = if b
+        .get(..8)
+        .is_some_and(|p| p.eq_ignore_ascii_case(b"https://"))
+    {
+        8
+    } else if b
+        .get(..7)
+        .is_some_and(|p| p.eq_ignore_ascii_case(b"http://"))
+    {
+        7
+    } else {
+        return 0;
+    };
+    let rest = &after_prefix[proto_len..];
+    let domain_len = rest
+        .bytes()
+        .take_while(|&c| c.is_ascii_alphanumeric() || c == b'-' || c == b'_' || c == b'.')
+        .count();
+    proto_len + domain_len
 }
 
 /// Parse a tweet and return only URL entities (with and without protocol).
@@ -463,34 +610,82 @@ pub fn parse_urls_only(input: &str, include_without_protocol: bool) -> Vec<NomEn
     let bytes = input.as_bytes();
     let mut pos = 0;
     let mut prev_char: Option<char> = None;
-    // Track if we're inside a hashtag/mention context (after # or @ until whitespace)
-    let mut in_hashtag_mention = false;
 
     while pos < bytes.len() {
         let b = bytes[pos];
 
-        // Skip common non-URL-starting characters
         if b < 128 {
-            // Check for hashtag/mention/cashtag start
-            if b == b'#' || b == b'@' || b == b'$' {
-                in_hashtag_mention = true;
-                prev_char = Some(b as char);
+            // Skip hashtags, mentions, cashtags, emails, and invalid prefixed URLs
+            // accurately (without letting a sticky flag eat subsequent URLs after punctuation).
+            if b == b'@' {
+                let remaining = &input[pos..];
+                let proto_skip = skip_prefix_protocol_domain(&remaining[1..]);
+                if proto_skip > 0 {
+                    let total = 1 + proto_skip;
+                    prev_char = last_char(&remaining[..total]);
+                    pos += total;
+                    continue;
+                }
+                if let Ok((_, (matched, _))) = mention::parse_any_mention(remaining) {
+                    let consumed = matched.len();
+                    prev_char = last_char(matched);
+                    pos += consumed;
+                    continue;
+                }
+                let skip = skip_email_domain(&remaining[1..]);
+                let total = 1 + skip;
+                prev_char = last_char(&remaining[..total]);
+                pos += total;
+                continue;
+            }
+
+            if b == b'#' {
+                let remaining = &input[pos..];
+                let proto_skip = skip_prefix_protocol_domain(&remaining[1..]);
+                if proto_skip > 0 {
+                    let total = 1 + proto_skip;
+                    prev_char = last_char(&remaining[..total]);
+                    pos += total;
+                    continue;
+                }
+                if prev_char.is_none_or(hashtag::valid_hashtag_predecessor)
+                    && let Ok((_, matched)) = hashtag::parse_hashtag(remaining)
+                {
+                    let consumed = matched.len();
+                    prev_char = last_char(matched);
+                    pos += consumed;
+                    continue;
+                }
+                prev_char = Some('#');
                 pos += 1;
                 continue;
             }
 
-            // Whitespace resets hashtag/mention context
-            if matches!(b, b' ' | b'\t' | b'\n' | b'\r') {
-                in_hashtag_mention = false;
-                prev_char = Some(b as char);
-                pos += 1;
+            if b == b'$' {
+                let remaining = &input[pos..];
+                if prev_char.is_none_or(common::is_space)
+                    && let Ok((_, matched)) = cashtag::parse_cashtag(remaining)
+                {
+                    let consumed = matched.len();
+                    prev_char = last_char(matched);
+                    pos += consumed;
+                    continue;
+                }
+                let skip = skip_invalid_cashtag_url(&remaining[1..]);
+                let total = 1 + skip;
+                prev_char = last_char(&remaining[..total]);
+                pos += total;
                 continue;
             }
 
-            // Fast skip for punctuation that can't start URLs
+            // Fast skip for whitespace and punctuation that can't start URLs
             if matches!(
                 b,
-                b',' | b'!'
+                b' ' | b'\t'
+                    | b'\n'
+                    | b'\r'
+                    | b','
+                    | b'!'
                     | b'?'
                     | b'\''
                     | b'"'
@@ -510,23 +705,15 @@ pub fn parse_urls_only(input: &str, include_without_protocol: bool) -> Vec<NomEn
                     | b'+'
                     | b'*'
                     | b'^'
+                    | b'.'
+                    | b'-'
+                    | b'_'
+                    | b':'
+                    | b'/'
+                    | b'='
+                    | b'&'
+                    | b'%'
             ) {
-                prev_char = Some(b as char);
-                pos += 1;
-                continue;
-            }
-
-            // Skip if inside hashtag/mention context
-            if in_hashtag_mention {
-                prev_char = Some(b as char);
-                pos += 1;
-                continue;
-            }
-
-            // Check predecessor - URLs shouldn't be preceded by @, #, $
-            if let Some(pc) = prev_char
-                && (pc == '@' || pc == '#' || pc == '$' || pc == '\u{ff20}' || pc == '\u{ff03}')
-            {
                 prev_char = Some(b as char);
                 pos += 1;
                 continue;
@@ -536,6 +723,7 @@ pub fn parse_urls_only(input: &str, include_without_protocol: bool) -> Vec<NomEn
 
             // Try protocol URL (http:// or https://)
             if (b == b'h' || b == b'H')
+                && !matches!(prev_char, Some('@' | '#' | '$' | '\u{ff20}' | '\u{ff03}'))
                 && let Ok((_, (matched, host_start, host_end))) = url::parse_url(remaining)
             {
                 let consumed = matched.len();
@@ -553,48 +741,29 @@ pub fn parse_urls_only(input: &str, include_without_protocol: bool) -> Vec<NomEn
             }
 
             // Try URL without protocol if enabled
-            if include_without_protocol && b.is_ascii_alphanumeric() {
-                // Quick check: is there a dot in the remaining text before whitespace?
-                let remaining_bytes = &bytes[pos..];
-                let has_dot = remaining_bytes
-                    .iter()
-                    .take_while(|&&c| c != b' ' && c != b'\t' && c != b'\n' && c != b'\r')
-                    .any(|&c| c == b'.');
-
-                if has_dot {
-                    // Check we're not inside a failed protocol URL context
-                    let in_url_context = if pos >= 3 {
-                        let before = &input[..pos];
-                        is_after_protocol_colon(before)
-                    } else {
-                        false
-                    };
-
-                    if !in_url_context
-                        && let Ok((after, (matched, host_start, host_end))) =
-                            url::parse_url_without_protocol(remaining)
-                    {
-                        // Don't extract if followed by @ (email address)
-                        // Also don't extract if followed by -something@ or +something@ (email with hyphen/plus in local part)
-                        if !after.starts_with('@')
-                            && !after.starts_with('\u{ff20}')
-                            && !looks_like_email_continuation(after)
-                        {
-                            let consumed = matched.len();
-                            entities.push(NomEntity::new_url(
-                                NomEntityType::UrlWithoutProtocol,
-                                matched,
-                                pos,
-                                pos + consumed,
-                                pos + host_start,
-                                pos + host_end,
-                            ));
-                            prev_char = last_char(matched);
-                            pos += consumed;
-                            continue;
-                        }
-                    }
-                }
+            if include_without_protocol
+                && b.is_ascii_alphanumeric()
+                && !prev_char.is_some_and(is_invalid_uwp_predecessor)
+                && !is_after_protocol_in_token(input, pos)
+                && has_dot_before_space(remaining)
+                && let Ok((after, (matched, host_start, host_end))) =
+                    url::parse_url_without_protocol(remaining)
+                && !after.starts_with('@')
+                && !after.starts_with('\u{ff20}')
+                && !looks_like_email_continuation(after)
+            {
+                let consumed = matched.len();
+                entities.push(NomEntity::new_url(
+                    NomEntityType::UrlWithoutProtocol,
+                    matched,
+                    pos,
+                    pos + consumed,
+                    pos + host_start,
+                    pos + host_end,
+                ));
+                prev_char = last_char(matched);
+                pos += consumed;
+                continue;
             }
 
             prev_char = Some(b as char);
@@ -603,85 +772,185 @@ pub fn parse_urls_only(input: &str, include_without_protocol: bool) -> Vec<NomEn
             // Non-ASCII character
             let remaining = &input[pos..];
             let c = remaining.chars().next().unwrap();
+            let char_len = c.len_utf8();
 
-            // Check for fullwidth # or @ which start hashtag/mention context
-            if c == '\u{ff03}' || c == '\u{ff20}' {
-                in_hashtag_mention = true;
-            } else if common::is_space(c) {
-                in_hashtag_mention = false;
+            if c == '\u{ff20}' {
+                let proto_skip = skip_prefix_protocol_domain(&remaining[char_len..]);
+                if proto_skip > 0 {
+                    let total = char_len + proto_skip;
+                    prev_char = last_char(&remaining[..total]);
+                    pos += total;
+                    continue;
+                }
+                if let Ok((_, (matched, _))) = mention::parse_any_mention(remaining) {
+                    let consumed = matched.len();
+                    prev_char = last_char(matched);
+                    pos += consumed;
+                    continue;
+                }
+                let skip = skip_email_domain(&remaining[char_len..]);
+                let total = char_len + skip;
+                prev_char = last_char(&remaining[..total]);
+                pos += total;
+                continue;
+            }
+
+            if c == '\u{ff03}' {
+                let proto_skip = skip_prefix_protocol_domain(&remaining[char_len..]);
+                if proto_skip > 0 {
+                    let total = char_len + proto_skip;
+                    prev_char = last_char(&remaining[..total]);
+                    pos += total;
+                    continue;
+                }
+                if prev_char.is_none_or(hashtag::valid_hashtag_predecessor)
+                    && let Ok((_, matched)) = hashtag::parse_hashtag(remaining)
+                {
+                    let consumed = matched.len();
+                    prev_char = last_char(matched);
+                    pos += consumed;
+                    continue;
+                }
+                prev_char = Some(c);
+                pos += char_len;
+                continue;
+            }
+
+            // Try non-ASCII Latin-accent UWP start (e.g. "Über.com", "École.fr")
+            if include_without_protocol
+                && url::is_latin_accent(c)
+                && !prev_char.is_some_and(is_invalid_uwp_predecessor)
+                && !is_after_protocol_in_token(input, pos)
+                && has_dot_before_space(remaining)
+                && let Ok((after, (matched, host_start, host_end))) =
+                    url::parse_url_without_protocol(remaining)
+                && !after.starts_with('@')
+                && !after.starts_with('\u{ff20}')
+                && !looks_like_email_continuation(after)
+            {
+                let consumed = matched.len();
+                entities.push(NomEntity::new_url(
+                    NomEntityType::UrlWithoutProtocol,
+                    matched,
+                    pos,
+                    pos + consumed,
+                    pos + host_start,
+                    pos + host_end,
+                ));
+                prev_char = last_char(matched);
+                pos += consumed;
+                continue;
             }
 
             prev_char = Some(c);
-            pos += c.len_utf8();
+            pos += char_len;
         }
     }
 
     entities
 }
 
-/// Check if we're positioned right after "://" in a URL context.
+/// Check if byte position `pos` in `input` falls inside a URL starting earlier
+/// in the same non-whitespace token (e.g. `http://example.com/#tag`,
+/// `example.com/page1#tag`, `http://example.com/foo,@user`).
 #[inline]
-fn is_after_protocol_colon(before: &str) -> bool {
-    before.ends_with("://")
-        || before.ends_with(":/-")
-        || before
-            .as_bytes()
-            .iter()
-            .rev()
-            .take_while(|&&b| b != b' ' && b != b'\t' && b != b'\n' && b != b'\r' && b < 128)
-            .any(|&b| b == b':')
-            && before.contains("://")
-}
-
-/// Check if the # at current position is likely a URL fragment.
-/// This checks if there's a URL-like pattern before the # without intervening whitespace.
-#[inline]
-fn is_url_fragment_hash(before: &str) -> bool {
+fn is_inside_url_at(input: &str, pos: usize) -> bool {
+    let before = &input[..pos];
     let bytes = before.as_bytes();
 
-    // Find the last whitespace to get the "word" containing the #
-    let mut word_start = 0;
+    // Find start of current token (back to ASCII/Unicode whitespace or CJK delimiter)
+    let mut token_start = 0;
     for (i, &b) in bytes.iter().enumerate().rev() {
         if b == b' ' || b == b'\t' || b == b'\n' || b == b'\r' {
-            word_start = i + 1;
+            token_start = i + 1;
             break;
+        }
+        if b >= 128 {
+            let mut start = i;
+            while start > 0 && (bytes[start] & 0xC0) == 0x80 {
+                start -= 1;
+            }
+            let suffix = &before[start..];
+            if let Some((j, c)) = suffix
+                .char_indices()
+                .rev()
+                .find(|(_, c)| common::is_space(*c) || is_url_delimiter(*c))
+            {
+                token_start = start + j + c.len_utf8();
+                break;
+            }
         }
     }
 
-    let word = &before[word_start..];
-
-    // Check for URL patterns:
-    // 1. Starts with http:// or https://
-    // 2. Contains :// (protocol URL)
-    // 3. Ends with / and contains a dot (domain.com/)
-    if word.starts_with("http://")
-        || word.starts_with("https://")
-        || word.starts_with("HTTP://")
-        || word.starts_with("HTTPS://")
-    {
-        return true;
+    let prefix = &before[token_start..];
+    // Quick exit: a URL covering `pos` must have either "://" or a "." before `pos`
+    if !prefix.contains("://") && !prefix.contains('.') {
+        return false;
     }
 
-    // Check for "://" pattern (any protocol URL)
-    if word.contains("://") {
-        return true;
-    }
-
-    // Check for URL without protocol ending in / (e.g., "twitter.com/")
-    // Must have a dot and end with /
-    if word.ends_with('/') && word.contains('.') {
-        // Additional check: the part before / should look like a domain
-        let without_slash = &word[..word.len() - 1];
-        // Simple heuristic: contains at least one dot and alphanumeric chars
-        if without_slash
-            .chars()
-            .all(|c| c.is_ascii_alphanumeric() || c == '.' || c == '-' || c == '_' || c == '/')
+    // Try matching a protocol URL starting at any "http://" or "https://" in the token
+    let token_from_start = &input[token_start..];
+    if let Some(proto_rel) = find_protocol_in(prefix) {
+        let url_start = token_start + proto_rel;
+        if let Ok((_, (matched, host_start, host_end))) = url::parse_url(&input[url_start..])
+            && url_start + matched.len() > pos
         {
+            let host = &matched[host_start..host_end];
+            if host_has_valid_tld_or_ip(host) {
+                return true;
+            }
+        }
+    }
+
+    // Try matching a UWP URL starting at token_start (or after leading open punctuation like '(')
+    let trimmed_start = token_from_start
+        .bytes()
+        .take_while(|&b| matches!(b, b'(' | b'[' | b'{' | b'"' | b'\'' | b'<'))
+        .count();
+    let uwp_start = token_start + trimmed_start;
+    if uwp_start < pos
+        && let Ok((_, (matched, host_start, host_end))) =
+            url::parse_url_without_protocol(&input[uwp_start..])
+        && uwp_start + matched.len() > pos
+    {
+        let host = &matched[host_start..host_end];
+        if host_has_valid_tld_or_ip(host) {
             return true;
         }
     }
 
     false
+}
+
+/// Find the byte offset of "http://" or "https://" (case-insensitive) within `s`.
+fn find_protocol_in(s: &str) -> Option<usize> {
+    let bytes = s.as_bytes();
+    let mut i = 0;
+    while i + 7 <= bytes.len() {
+        if (bytes[i] == b'h' || bytes[i] == b'H')
+            && (bytes[i..i + 7].eq_ignore_ascii_case(b"http://")
+                || (i + 8 <= bytes.len() && bytes[i..i + 8].eq_ignore_ascii_case(b"https://")))
+        {
+            return Some(i);
+        }
+        i += 1;
+    }
+    None
+}
+
+/// Quick check whether a parsed URL host has a valid TLD, is `t.co`, or is an IP literal.
+fn host_has_valid_tld_or_ip(host: &str) -> bool {
+    if host.eq_ignore_ascii_case("t.co")
+        || host.starts_with('[')
+        || host.parse::<std::net::Ipv4Addr>().is_ok()
+    {
+        return true;
+    }
+    if let Some(dot) = host.rfind('.') {
+        crate::tlds::is_valid_tld_case_insensitive(&host[dot + 1..])
+    } else {
+        false
+    }
 }
 
 /// Find fullwidth # (U+FF03) in a byte slice.
@@ -958,16 +1227,13 @@ fn try_parse_entity<'a>(
             // For now, we handle this by returning a dummy entity that gets filtered out.
         }
 
-        // URL with protocol (http:// or https://)
-        'h' | 'H' => {
-            // URLs must NOT be preceded by @, #, or $ (they would be mentions/hashtags/cashtags)
-            if let Some(pc) = prev_char
-                && (pc == '@' || pc == '#' || pc == '$' || pc == '\u{ff20}' || pc == '\u{ff03}')
+        // URL with protocol (http:// or https://) OR URL without protocol (starts with alphanumeric / latin accent)
+        // NOTE: 'h'/'H' must try protocol URL first AND fall through to UWP (e.g. "hello.com", "help.twitter.com").
+        c if c.is_ascii_alphanumeric() || url::is_latin_accent(c) => {
+            if (c == 'h' || c == 'H')
+                && !matches!(prev_char, Some('@' | '#' | '$' | '\u{ff20}' | '\u{ff03}'))
+                && let Ok((_, (matched, host_start, host_end))) = url::parse_url(input)
             {
-                return None;
-            }
-
-            if let Ok((_, (matched, host_start, host_end))) = url::parse_url(input) {
                 let consumed = matched.len();
                 let entity = NomEntity::new_url(
                     NomEntityType::Url,
@@ -979,93 +1245,19 @@ fn try_parse_entity<'a>(
                 );
                 return Some((entity, consumed));
             }
-        }
 
-        // Potential URL without protocol (starts with alphanumeric)
-        c if c.is_ascii_alphanumeric() || url::is_latin_accent(c) => {
-            // URLs must NOT be preceded by @, #, or $ (they would be mentions/hashtags/cashtags)
-            if let Some(pc) = prev_char
-                && (pc == '@' || pc == '#' || pc == '$' || pc == '\u{ff20}' || pc == '\u{ff03}')
-            {
+            // URLs without protocol must NOT be preceded by @, #, $, _, -, ., alphanumeric, or latin accent
+            if prev_char.is_some_and(is_invalid_uwp_predecessor) {
                 return None;
             }
 
             // Don't extract UWP if we're inside a failed protocol URL context
-            // Check if "://" appears before us without intervening delimiter
-            // Delimiters include spaces and CJK/non-Latin characters
-            if offset >= 3 {
-                let before = &full_input[..offset];
-                let before_bytes = before.as_bytes();
-
-                // Fast path: scan backwards for ASCII whitespace or non-ASCII
-                // Most tweets are ASCII, so this is usually very fast
-                let mut last_delim = 0;
-                for (i, &b) in before_bytes.iter().enumerate().rev() {
-                    if b == b' ' || b == b'\n' || b == b'\r' || b == b'\t' {
-                        last_delim = i + 1;
-                        break;
-                    }
-                    if b >= 128 {
-                        // Found non-ASCII - need to check for Unicode delimiters
-                        // Find the start of this UTF-8 char and scan from there
-                        let mut start = i;
-                        while start > 0 && (before_bytes[start] & 0xC0) == 0x80 {
-                            start -= 1;
-                        }
-                        let suffix = &before[start..];
-                        if let Some((j, c)) = suffix
-                            .char_indices()
-                            .rev()
-                            .find(|(_, c)| common::is_space(*c) || is_url_delimiter(*c))
-                        {
-                            last_delim = start + j + c.len_utf8();
-                        }
-                        break;
-                    }
-                }
-
-                let since_delim = &before[last_delim..];
-                // If there's "://" followed by anything (like "http://-foo"), skip this
-                // Use memchr to find ':' then check for "//" - faster than contains()
-                let since_bytes = since_delim.as_bytes();
-                if let Some(colon_pos) = memchr::memchr(b':', since_bytes)
-                    && since_bytes.get(colon_pos + 1..colon_pos + 3) == Some(b"//")
-                {
-                    return None;
-                }
+            if is_after_protocol_in_token(full_input, offset) {
+                return None;
             }
 
             // Check if there's a dot before the next space (early rejection)
-            let has_dot = {
-                let bytes = input.as_bytes();
-                let mut found = false;
-                for &b in bytes {
-                    if b == b'.' {
-                        found = true;
-                        break;
-                    }
-                    // Check for space (common ASCII spaces)
-                    if b == b' ' || b == b'\t' || b == b'\n' || b == b'\r' {
-                        break;
-                    }
-                    // Non-ASCII might be Unicode space, check char
-                    if b >= 128 {
-                        // Fall back to char check for non-ASCII
-                        for c in input.chars() {
-                            if c == '.' {
-                                found = true;
-                                break;
-                            }
-                            if common::is_space(c) {
-                                break;
-                            }
-                        }
-                        break;
-                    }
-                }
-                found
-            };
-            if has_dot
+            if has_dot_before_space(input)
                 && let Ok((remaining, (matched, host_start, host_end))) =
                     url::parse_url_without_protocol(input)
             {

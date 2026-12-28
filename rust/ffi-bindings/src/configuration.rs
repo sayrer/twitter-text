@@ -223,11 +223,13 @@ pub extern "C" fn twitter_text_config_get_ranges(
         };
     }
 
-    let mut c_ranges: Vec<TwitterTextWeightedRange> =
-        ranges.iter().map(|r| r.clone().into()).collect();
+    let c_ranges: Box<[TwitterTextWeightedRange]> = ranges
+        .iter()
+        .map(|r| r.clone().into())
+        .collect::<Vec<_>>()
+        .into_boxed_slice();
 
-    let ranges_ptr = c_ranges.as_mut_ptr();
-    std::mem::forget(c_ranges);
+    let ranges_ptr = Box::into_raw(c_ranges) as *mut TwitterTextWeightedRange;
 
     TwitterTextWeightedRangeArray {
         ranges: ranges_ptr,
@@ -308,7 +310,18 @@ pub extern "C" fn twitter_text_config_set_ranges(
     ranges: *mut TwitterTextWeightedRange,
     length: usize,
 ) {
-    if config.is_null() || ranges.is_null() || length == 0 {
+    if config.is_null() {
+        return;
+    }
+
+    if length == 0 {
+        unsafe {
+            (*config).ranges.clear();
+        }
+        return;
+    }
+
+    if ranges.is_null() {
         return;
     }
 
@@ -329,7 +342,10 @@ pub extern "C" fn twitter_text_config_set_ranges(
 pub extern "C" fn twitter_text_weighted_range_array_free(array: TwitterTextWeightedRangeArray) {
     if !array.ranges.is_null() && array.length > 0 {
         unsafe {
-            let _ = Vec::from_raw_parts(array.ranges, array.length, array.length);
+            let _ = Box::from_raw(std::ptr::slice_from_raw_parts_mut(
+                array.ranges,
+                array.length,
+            ));
         }
     }
 }
