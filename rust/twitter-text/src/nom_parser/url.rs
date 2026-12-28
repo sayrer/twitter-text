@@ -28,18 +28,31 @@ fn is_invalid_tld_suffix(c: char) -> bool {
 }
 
 /// Parse the http:// or https:// protocol prefix.
+#[inline]
 fn protocol(input: &str) -> IResult<&str, &str> {
     let bytes = input.as_bytes();
-    if bytes.len() >= 8 && bytes[..8].eq_ignore_ascii_case(b"https://") {
-        Ok((&input[8..], &input[..8]))
-    } else if bytes.len() >= 7 && bytes[..7].eq_ignore_ascii_case(b"http://") {
-        Ok((&input[7..], &input[..7]))
-    } else {
-        Err(nom::Err::Error(nom::error::Error::new(
-            input,
-            nom::error::ErrorKind::Tag,
-        )))
+    if bytes.len() >= 7
+        && (bytes[0] | 0x20) == b'h'
+        && (bytes[1] | 0x20) == b't'
+        && (bytes[2] | 0x20) == b't'
+        && (bytes[3] | 0x20) == b'p'
+    {
+        if bytes[4] == b':' && bytes[5] == b'/' && bytes[6] == b'/' {
+            return Ok((&input[7..], &input[..7]));
+        }
+        if bytes.len() >= 8
+            && (bytes[4] | 0x20) == b's'
+            && bytes[5] == b':'
+            && bytes[6] == b'/'
+            && bytes[7] == b'/'
+        {
+            return Ok((&input[8..], &input[..8]));
+        }
     }
+    Err(nom::Err::Error(nom::error::Error::new(
+        input,
+        nom::error::ErrorKind::Tag,
+    )))
 }
 
 /// Check if a character is a Latin accent character.
@@ -134,11 +147,6 @@ fn is_ascii_domain_byte(b: u8) -> bool {
 /// And domain_char allows hyphens between non_punctuation chars.
 /// Punycode segments (xn--...) are handled specially.
 fn domain_segment(input: &str) -> IResult<&str, &str> {
-    // Try punycode first
-    if let Ok(result) = punycode_segment(input) {
-        return Ok(result);
-    }
-
     let bytes = input.as_bytes();
     if bytes.is_empty() {
         return Err(nom::Err::Error(nom::error::Error::new(
@@ -149,6 +157,14 @@ fn domain_segment(input: &str) -> IResult<&str, &str> {
 
     // Fast path: check if first byte is ASCII
     let first_byte = bytes[0];
+    // Try punycode only when starting with 'x'/'X'
+    if (first_byte == b'x' || first_byte == b'X')
+        && bytes.len() >= 5
+        && let Ok(result) = punycode_segment(input)
+    {
+        return Ok(result);
+    }
+
     if first_byte < 128 {
         // ASCII path - much faster
         if !is_ascii_domain_byte(first_byte) {
@@ -508,14 +524,14 @@ fn is_tco_invalid_after(c: char) -> bool {
     c.is_ascii_alphanumeric() || is_cyrillic(c) || is_latin_accent(c)
 }
 
-/// Parse a t.co URL using direct byte scanning.
-fn tco_url(input: &str) -> IResult<&str, (&str, usize, usize)> {
-    let start = input;
+/// Parse a t.co URL given `start` (full input) and `after_protocol` (already past `http://`/`https://`).
+fn tco_url_after_protocol<'a>(
+    start: &'a str,
+    after_protocol: &'a str,
+) -> IResult<&'a str, (&'a str, usize, usize)> {
+    let host_start = start.len() - after_protocol.len();
 
-    let (remaining, _) = protocol(input)?;
-    let host_start = start.len() - remaining.len();
-
-    let (remaining, _) = tco_domain(remaining)?;
+    let (remaining, _) = tco_domain(after_protocol)?;
     let host_end = start.len() - remaining.len();
 
     // Optional path: / followed by up to 40 alphanumeric chars
@@ -532,7 +548,7 @@ fn tco_url(input: &str) -> IResult<&str, (&str, usize, usize)> {
         }
         if path_len > 40 {
             return Err(nom::Err::Error(nom::error::Error::new(
-                input,
+                start,
                 nom::error::ErrorKind::Verify,
             )));
         }
@@ -542,7 +558,7 @@ fn tco_url(input: &str) -> IResult<&str, (&str, usize, usize)> {
         if let Some(next_char) = remaining.chars().next() {
             if is_tco_invalid_after(next_char) {
                 return Err(nom::Err::Error(nom::error::Error::new(
-                    input,
+                    start,
                     nom::error::ErrorKind::Verify,
                 )));
             }
@@ -550,7 +566,7 @@ fn tco_url(input: &str) -> IResult<&str, (&str, usize, usize)> {
                 && remaining[1..].chars().next().is_some_and(is_domain_char)
             {
                 return Err(nom::Err::Error(nom::error::Error::new(
-                    input,
+                    start,
                     nom::error::ErrorKind::Verify,
                 )));
             }
@@ -576,7 +592,7 @@ fn tco_url(input: &str) -> IResult<&str, (&str, usize, usize)> {
     // Verify not immediately followed by alphanumeric, cyrillic, or latin_accent
     if remaining.chars().next().is_some_and(is_tco_invalid_after) {
         return Err(nom::Err::Error(nom::error::Error::new(
-            input,
+            start,
             nom::error::ErrorKind::Verify,
         )));
     }
@@ -585,17 +601,18 @@ fn tco_url(input: &str) -> IResult<&str, (&str, usize, usize)> {
     Ok((remaining, (&start[..consumed], host_start, host_end)))
 }
 
-/// Parse a normal URL (with protocol, not t.co).
-fn normal_url(input: &str) -> IResult<&str, (&str, usize, usize)> {
-    let start = input;
-
-    let (remaining, _) = protocol(input)?;
-
-    // Optional userinfo
-    let remaining = if let Ok((after_userinfo, _)) = userinfo(remaining) {
+/// Parse a normal URL (with protocol, not t.co) given `start` and `after_protocol`.
+fn normal_url_after_protocol<'a>(
+    start: &'a str,
+    after_protocol: &'a str,
+) -> IResult<&'a str, (&'a str, usize, usize)> {
+    // Optional userinfo (only attempt if '@' exists before whitespace/slash)
+    let remaining = if has_userinfo_at(after_protocol)
+        && let Ok((after_userinfo, _)) = userinfo(after_protocol)
+    {
         after_userinfo
     } else {
-        remaining
+        after_protocol
     };
 
     let host_start = start.len() - remaining.len();
@@ -610,34 +627,42 @@ fn normal_url(input: &str) -> IResult<&str, (&str, usize, usize)> {
         && is_invalid_tld_suffix(first_char)
     {
         return Err(nom::Err::Error(nom::error::Error::new(
-            input,
+            start,
             nom::error::ErrorKind::Verify,
         )));
     }
 
     // Optional port
-    let remaining = if let Ok((after_port, _)) = port(remaining) {
+    let remaining = if remaining.as_bytes().first() == Some(&b':')
+        && let Ok((after_port, _)) = port(remaining)
+    {
         after_port
     } else {
         remaining
     };
 
     // Optional path
-    let remaining = if let Ok((after_path, _)) = path(remaining) {
+    let remaining = if remaining.as_bytes().first() == Some(&b'/')
+        && let Ok((after_path, _)) = path(remaining)
+    {
         after_path
     } else {
         remaining
     };
 
     // Optional query
-    let remaining = if let Ok((after_query, _)) = query(remaining) {
+    let remaining = if remaining.as_bytes().first() == Some(&b'?')
+        && let Ok((after_query, _)) = query(remaining)
+    {
         after_query
     } else {
         remaining
     };
 
     // Optional fragment
-    let remaining = if let Ok((after_fragment, _)) = fragment(remaining) {
+    let remaining = if remaining.as_bytes().first() == Some(&b'#')
+        && let Ok((after_fragment, _)) = fragment(remaining)
+    {
         after_fragment
     } else {
         remaining
@@ -645,6 +670,20 @@ fn normal_url(input: &str) -> IResult<&str, (&str, usize, usize)> {
 
     let consumed = start.len() - remaining.len();
     Ok((remaining, (&start[..consumed], host_start, host_end)))
+}
+
+/// Fast check for whether an '@' appears before any '/', '?', '#', or whitespace.
+#[inline(always)]
+fn has_userinfo_at(s: &str) -> bool {
+    for &b in s.as_bytes() {
+        if b == b'@' {
+            return true;
+        }
+        if matches!(b, b'/' | b'?' | b'#' | b' ' | b'\t' | b'\n' | b'\r') {
+            return false;
+        }
+    }
+    false
 }
 
 /// Check if a character is valid in userinfo (before the @).
@@ -868,33 +907,20 @@ fn port(input: &str) -> IResult<&str, &str> {
     Ok((&input[pos..], &input[..pos]))
 }
 
-/// Check if a character is valid at the end of a URL path.
-fn is_url_path_end(c: char) -> bool {
-    c.is_ascii_alphanumeric() || "=_-+".contains(c) || is_cyrillic(c) || is_latin_accent(c)
-}
-
-/// Check if a character is path punctuation.
-fn is_path_punctuation(c: char) -> bool {
-    "!*';:,.$%[]~|&@\u{2013}".contains(c)
-}
-
-/// Check if a character is valid in a URL path (excluding parens which are handled specially).
-fn is_path_char(c: char) -> bool {
-    c != '(' && c != ')' && (is_url_path_end(c) || is_path_punctuation(c) || c == '/')
-}
-
-/// Check if an ASCII byte is valid in a URL path (excluding parens).
-#[inline(always)]
-fn is_ascii_path_byte(b: u8) -> bool {
-    b.is_ascii_alphanumeric()
-        || matches!(
+/// 128-byte ASCII lookup table for URL path bytes:
+/// 0 = not a path byte (or paren, handled separately)
+/// 1 = path end char (alphanumeric, =, _, -, +) or '/'
+/// 2 = ASCII path punctuation (trimmed if trailing)
+const ASCII_PATH_TABLE: [u8; 128] = {
+    let mut t = [0u8; 128];
+    let mut i = 0;
+    while i < 128 {
+        let b = i as u8;
+        if b.is_ascii_alphanumeric() || matches!(b, b'=' | b'_' | b'-' | b'+' | b'/') {
+            t[i] = 1;
+        } else if matches!(
             b,
-            b'=' | b'_'
-                | b'-'
-                | b'+'
-                | b'/'
-                | b'!'
-                | b'*'
+            b'!' | b'*'
                 | b'\''
                 | b';'
                 | b':'
@@ -908,7 +934,69 @@ fn is_ascii_path_byte(b: u8) -> bool {
                 | b'|'
                 | b'&'
                 | b'@'
-        )
+        ) {
+            t[i] = 2;
+        }
+        i += 1;
+    }
+    t
+};
+
+/// 128-byte ASCII lookup table for URL query bytes:
+/// 0 = not a query char
+/// 1 = query punctuation (valid only if followed by a query end char)
+/// 2 = query end char
+const ASCII_QUERY_TABLE: [u8; 128] = {
+    let mut t = [0u8; 128];
+    let mut i = 0;
+    while i < 128 {
+        let b = i as u8;
+        if b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'&' | b'=' | b'/' | b'+') {
+            t[i] = 2;
+        } else if matches!(
+            b,
+            b'!' | b'?'
+                | b'*'
+                | b'\''
+                | b'('
+                | b')'
+                | b';'
+                | b':'
+                | b'$'
+                | b'%'
+                | b'['
+                | b']'
+                | b'.'
+                | b'~'
+                | b'|'
+                | b'@'
+                | b','
+        ) {
+            t[i] = 1;
+        }
+        i += 1;
+    }
+    t
+};
+
+/// Check if a character is path punctuation.
+#[inline(always)]
+fn is_path_punctuation(c: char) -> bool {
+    if c.is_ascii() {
+        ASCII_PATH_TABLE[c as usize] == 2
+    } else {
+        c == '\u{2013}'
+    }
+}
+
+/// Check if a character is valid in a URL path (excluding parens which are handled specially).
+#[inline(always)]
+fn is_path_char(c: char) -> bool {
+    if c.is_ascii() {
+        ASCII_PATH_TABLE[c as usize] != 0
+    } else {
+        c == '\u{2013}' || is_cyrillic(c) || is_latin_accent(c)
+    }
 }
 
 /// Parse URL path.
@@ -935,7 +1023,10 @@ fn path(input: &str) -> IResult<&str, &str> {
             return path_continue_unicode(input, end_pos, paren_depth);
         }
 
-        if b == b'(' {
+        if ASCII_PATH_TABLE[b as usize] != 0 {
+            end_pos = i + 1;
+            i += 1;
+        } else if b == b'(' {
             paren_depth += 1;
             end_pos = i + 1;
             i += 1;
@@ -948,9 +1039,6 @@ fn path(input: &str) -> IResult<&str, &str> {
                 // Unbalanced ) - stop before it
                 break;
             }
-        } else if is_ascii_path_byte(b) {
-            end_pos = i + 1;
-            i += 1;
         } else {
             break;
         }
@@ -961,12 +1049,12 @@ fn path(input: &str) -> IResult<&str, &str> {
         end_pos = fixup_unbalanced_parens(input, end_pos);
     }
 
-    let matched = &input[..end_pos];
+    // Trim trailing ASCII path punctuation in O(1) via LUT (entire path is ASCII here)
+    while end_pos > 1 && ASCII_PATH_TABLE[bytes[end_pos - 1] as usize] == 2 {
+        end_pos -= 1;
+    }
 
-    // Trim trailing punctuation that shouldn't be part of the URL
-    let trimmed = matched.trim_end_matches(|c: char| is_path_punctuation(c) && c != '/');
-
-    Ok((&input[trimmed.len()..], trimmed))
+    Ok((&input[end_pos..], &input[..end_pos]))
 }
 
 /// Continue path parsing after encountering non-ASCII.
@@ -1043,50 +1131,43 @@ fn query(input: &str) -> IResult<&str, &str> {
             nom::error::ErrorKind::Char,
         )));
     }
-    let after_q = &input[1..];
 
     // Check if followed by # (valid: ?#fragment)
-    if after_q.starts_with('#') {
-        return Ok((after_q, &input[..1])); // Just the "?"
+    if bytes.get(1) == Some(&b'#') {
+        return Ok((&input[1..], &input[..1])); // Just the "?"
     }
 
-    // Parse query chars: end chars are always valid, punctuation only if followed by end char
-    let mut remaining = after_q;
-    let mut last_valid_end = 0usize; // Position of last valid end (after end_char)
+    // All valid query chars are strictly ASCII (< 128), so scan bytes directly via LUT
+    let mut i = 1;
+    let mut last_valid_end = 1usize; // Position of last valid end (after end_char)
 
-    while let Some(c) = remaining.chars().next() {
-        if is_query_end_char(c) {
-            remaining = &remaining[c.len_utf8()..];
-            last_valid_end = after_q.len() - remaining.len();
-        } else if is_query_punctuation(c) {
-            // Punctuation is tentatively consumed, but only valid if followed by end_char
-            remaining = &remaining[c.len_utf8()..];
-            // Continue consuming punctuation
-        } else {
-            // Not a query char - stop
+    while i < bytes.len() {
+        let b = bytes[i];
+        if b >= 128 {
             break;
+        }
+        match ASCII_QUERY_TABLE[b as usize] {
+            2 => {
+                i += 1;
+                last_valid_end = i;
+            }
+            1 => {
+                // Punctuation is tentatively consumed, valid only if followed by end_char
+                i += 1;
+            }
+            _ => break,
         }
     }
 
     // Must have at least one valid query char
-    if last_valid_end == 0 {
+    if last_valid_end == 1 {
         return Err(nom::Err::Error(nom::error::Error::new(
             input,
             nom::error::ErrorKind::Verify,
         )));
     }
 
-    // Return up to the last valid end position
-    let consumed = 1 + last_valid_end; // +1 for the ?
-    Ok((&input[consumed..], &input[..consumed]))
-}
-
-fn is_query_end_char(c: char) -> bool {
-    c.is_ascii_alphanumeric() || "-_&=/+".contains(c)
-}
-
-fn is_query_punctuation(c: char) -> bool {
-    "!?*'();:$%[].~|@,".contains(c)
+    Ok((&input[last_valid_end..], &input[..last_valid_end]))
 }
 
 /// Check if a byte is a valid fragment ending character (matching Pest's fragment_end).
@@ -1311,29 +1392,37 @@ pub fn parse_url_without_protocol(input: &str) -> IResult<&str, (&str, usize, us
     let (remaining, (_domain_str, _tld)) = uwp_domain_and_tld(input)?;
     let host_end = start.len() - remaining.len();
 
-    // Optional port
-    let remaining = if let Ok((after_port, _)) = port(remaining) {
+    // Optional port (only when next byte is ':')
+    let remaining = if remaining.as_bytes().first() == Some(&b':')
+        && let Ok((after_port, _)) = port(remaining)
+    {
         after_port
     } else {
         remaining
     };
 
-    // Optional path
-    let remaining = if let Ok((after_path, _)) = path(remaining) {
+    // Optional path (only when next byte is '/')
+    let remaining = if remaining.as_bytes().first() == Some(&b'/')
+        && let Ok((after_path, _)) = path(remaining)
+    {
         after_path
     } else {
         remaining
     };
 
-    // Optional query
-    let remaining = if let Ok((after_query, _)) = query(remaining) {
+    // Optional query (only when next byte is '?')
+    let remaining = if remaining.as_bytes().first() == Some(&b'?')
+        && let Ok((after_query, _)) = query(remaining)
+    {
         after_query
     } else {
         remaining
     };
 
-    // Optional fragment
-    let remaining = if let Ok((after_fragment, _)) = fragment(remaining) {
+    // Optional fragment (only when next byte is '#')
+    let remaining = if remaining.as_bytes().first() == Some(&b'#')
+        && let Ok((after_fragment, _)) = fragment(remaining)
+    {
         after_fragment
     } else {
         remaining
@@ -1346,13 +1435,19 @@ pub fn parse_url_without_protocol(input: &str) -> IResult<&str, (&str, usize, us
 /// Parse a full URL (with protocol).
 /// Returns (matched_url, host_start, host_end).
 pub fn parse_url(input: &str) -> IResult<&str, (&str, usize, usize)> {
-    // Try t.co first
-    if let Ok(result) = tco_url(input) {
+    let (after_proto, _) = protocol(input)?;
+
+    // Only attempt t.co parsing if host starts with "t.co" (case-insensitive)
+    let after_bytes = after_proto.as_bytes();
+    if after_bytes.len() >= 4
+        && after_bytes[..4].eq_ignore_ascii_case(b"t.co")
+        && let Ok(result) = tco_url_after_protocol(input, after_proto)
+    {
         return Ok(result);
     }
 
-    // Then normal URL
-    normal_url(input)
+    // Otherwise normal URL
+    normal_url_after_protocol(input, after_proto)
 }
 
 /// Check if the character before a potential URL is valid.

@@ -8,8 +8,7 @@ use crate::nom_parser::{self, NomEntity, NomEntityType};
 use crate::tlds::is_valid_tld_case_insensitive;
 use idna::uts46::{AsciiDenyList, DnsLength, Hyphens, Uts46};
 use pest::Parser;
-use std::iter::Peekable;
-use std::str::CharIndices;
+use std::borrow::Cow;
 use twitter_text_config::Configuration;
 use twitter_text_config::Range;
 use twitter_text_parser::twitter_text::Rule;
@@ -18,6 +17,83 @@ use twitter_text_parser::twitter_text::TwitterTextParser;
 use twitter_text_parser::twitter_text::full_pest::Rule as FullPestRule;
 use twitter_text_parser::twitter_text::full_pest::TwitterTextFullPestParser;
 use unicode_normalization::{UnicodeNormalization, is_nfc};
+
+/// Find the byte index of the first non-ASCII byte (`>= 0x80`) using 8-byte SWAR chunks.
+#[inline]
+fn find_first_non_ascii(bytes: &[u8]) -> Option<usize> {
+    const HIGH_BITS: u64 = 0x8080_8080_8080_8080;
+    let mut i = 0;
+    let len = bytes.len();
+    while i + 8 <= len {
+        let word = u64::from_ne_bytes(bytes[i..i + 8].try_into().unwrap());
+        if (word & HIGH_BITS) != 0 {
+            #[cfg(target_endian = "little")]
+            let offset = ((word & HIGH_BITS).trailing_zeros() / 8) as usize;
+            #[cfg(target_endian = "big")]
+            let offset = ((word & HIGH_BITS).leading_zeros() / 8) as usize;
+            return Some(i + offset);
+        }
+        i += 8;
+    }
+    while i < len {
+        if bytes[i] >= 0x80 {
+            return Some(i);
+        }
+        i += 1;
+    }
+    None
+}
+
+/// Returns true for Unicode code points that are provably NFC-inert:
+/// 1. `canonical_combining_class(c) == 0`
+/// 2. `is_nfc_quick([c]) == IsNormalized::Yes` (already NFC; no canonical singleton/exclusion)
+/// 3. Never appears as the second character of any canonical composition pair (including Hangul V/T).
+///
+/// If every character in a string satisfies `is_nfc_inert`, the string is guaranteed to be in NFC
+/// without running the full Unicode normalization state machine.
+/// Exhaustively verified across all 1,114,112 Unicode scalar values by `test_is_nfc_inert_exhaustive`.
+#[inline(always)]
+fn is_nfc_inert(c: char) -> bool {
+    let cp = c as u32;
+    cp <= 0x007F
+        || matches!(
+            cp,
+            0x00A0..=0x00FF
+                | 0x2002..=0x206F
+                | 0x2600..=0x27BF
+                | 0x3000..=0x3029
+                | 0x3041..=0x3096
+                | 0x30A1..=0x30FA
+                | 0x4E00..=0x9FFF
+                | 0xAC00..=0xD7A3
+                | 0xFE0E..=0xFE0F
+                | 0xFF01..=0xFF5E
+                | 0x1F000..=0x1FAFF
+        )
+}
+
+/// Fast UTF-16 code unit length of a UTF-8 slice using branchless byte arithmetic
+/// (no UTF-8 decoding; auto-vectorizes on SIMD targets).
+#[inline]
+fn utf16_len(s: &str) -> i32 {
+    if s.is_ascii() {
+        return as_i32(s.len());
+    }
+    utf16_len_non_ascii(s)
+}
+
+#[inline]
+fn utf16_len_non_ascii(s: &str) -> i32 {
+    // In valid UTF-8:
+    // - continuation bytes (0x80..=0xBF, i.e. (b as i8) < -64) contribute 0 UTF-16 code units
+    // - 1/2/3-byte lead bytes contribute 1 UTF-16 code unit
+    // - 4-byte lead bytes (0xF0..=0xF7) contribute 2 UTF-16 code units (surrogate pair)
+    let mut len: usize = 0;
+    for &b in s.as_bytes() {
+        len += ((b as i8) >= -64) as usize + (b >= 0xF0) as usize;
+    }
+    as_i32(len)
+}
 
 /// Checks if an emoji string is valid using the emojis crate.
 fn is_valid_emoji(s: &str) -> bool {
@@ -577,39 +653,21 @@ impl Extractor {
         // Use optimized path for Nom backend - skip Entity creation entirely
         if self.parser_backend == ParserBackend::Nom {
             let include_without_protocol = self.get_extract_url_without_protocol();
-
-            // Early exit checks
-            if include_without_protocol {
-                if !s.contains('.') && !s.contains(':') {
-                    return Vec::new();
-                }
-            } else if !s.contains(':') {
-                return Vec::new();
-            }
-
-            let nom_entities = nom_parser::parse_urls_only(s, include_without_protocol);
-            let requires_exact_tld = true; // For protocol-less URLs
-
-            return nom_entities
-                .into_iter()
-                .filter_map(|entity| {
-                    let is_protocol_less =
-                        entity.entity_type == nom_parser::NomEntityType::UrlWithoutProtocol;
-                    if let Some(trim_bytes) =
-                        validate_url_nom(&entity, is_protocol_less && requires_exact_tld)
-                    {
-                        if trim_bytes > 0 {
-                            Some(String::from(
-                                &entity.value[..entity.value.len() - trim_bytes],
-                            ))
-                        } else {
-                            Some(String::from(entity.value))
-                        }
+            let mut urls = Vec::new();
+            nom_parser::parse_urls_only_with(s, include_without_protocol, |entity| {
+                let is_protocol_less =
+                    entity.entity_type == nom_parser::NomEntityType::UrlWithoutProtocol;
+                if let Some(trim_bytes) = validate_url_nom(&entity, is_protocol_less) {
+                    if trim_bytes > 0 {
+                        urls.push(String::from(
+                            &entity.value[..entity.value.len() - trim_bytes],
+                        ));
                     } else {
-                        None
+                        urls.push(String::from(entity.value));
                     }
-                })
-                .collect();
+                }
+            });
+            return urls;
         }
 
         self.extract_urls_with_indices(s)
@@ -620,21 +678,15 @@ impl Extractor {
 
     /// Extract a vector of Hashtags as [String] objects.
     pub fn extract_hashtags(&self, s: &str) -> Vec<String> {
-        // Use optimized path for Nom backend - skip Entity creation entirely
+        // Use optimized path for Nom backend - stream directly without intermediate Vec<NomEntity>
         if self.parser_backend == ParserBackend::Nom {
-            // Early exit if no hash sign present
-            if !s.contains('#') && !s.contains('＃') {
-                return Vec::new();
-            }
-            let nom_entities = nom_parser::parse_hashtags_only(s);
-            return nom_entities
-                .into_iter()
-                .map(|e| {
-                    // Strip the # prefix (1 byte for ASCII #, 3 bytes for fullwidth ＃)
-                    let offset = if e.value.starts_with('#') { 1 } else { 3 };
-                    String::from(&e.value[offset..])
-                })
-                .collect();
+            let mut hashtags = Vec::new();
+            nom_parser::parse_hashtags_only_with(s, |e| {
+                // Strip the # prefix (1 byte for ASCII #, 3 bytes for fullwidth ＃)
+                let offset = if e.value.starts_with('#') { 1 } else { 3 };
+                hashtags.push(String::from(&e.value[offset..]));
+            });
+            return hashtags;
         }
 
         self.extract_hashtags_with_indices(s)
@@ -645,20 +697,14 @@ impl Extractor {
 
     /// Extract a vector of Cashtags as [String] objects.
     pub fn extract_cashtags(&self, s: &str) -> Vec<String> {
-        // Use optimized path for Nom backend - skip Entity creation entirely
+        // Use optimized path for Nom backend - stream directly without intermediate Vec<NomEntity>
         if self.parser_backend == ParserBackend::Nom {
-            // Early exit if no dollar sign present
-            if !s.contains('$') {
-                return Vec::new();
-            }
-            let nom_entities = nom_parser::parse_cashtags_only(s);
-            return nom_entities
-                .into_iter()
-                .map(|e| {
-                    // Strip the $ prefix
-                    String::from(&e.value[1..])
-                })
-                .collect();
+            let mut cashtags = Vec::new();
+            nom_parser::parse_cashtags_only_with(s, |e| {
+                // Strip the $ prefix
+                cashtags.push(String::from(&e.value[1..]));
+            });
+            return cashtags;
         }
 
         self.extract_cashtags_with_indices(s)
@@ -670,22 +716,16 @@ impl Extractor {
     /// Extract all usernames from the text. The same
     /// as [Extract::extract_mentioned_screennames_with_indices], but included for compatibility.
     pub fn extract_mentioned_screennames(&self, s: &str) -> Vec<String> {
-        // Use optimized path for Nom backend - skip Entity creation entirely
+        // Use optimized path for Nom backend - stream directly without intermediate Vec<NomEntity>
         if self.parser_backend == ParserBackend::Nom {
-            // Early exit if no at sign present
-            if !s.contains('@') && !s.contains('＠') {
-                return Vec::new();
-            }
-            let nom_entities = nom_parser::parse_mentions_only(s);
-            return nom_entities
-                .into_iter()
-                .filter(|e| e.entity_type == NomEntityType::Username)
-                .map(|e| {
-                    // Strip the @ prefix
+            let mut mentions = Vec::new();
+            nom_parser::parse_mentions_only_with(s, |e| {
+                if e.entity_type == NomEntityType::Username {
                     let value = &e.value[calculate_offset(e.value)..];
-                    String::from(value)
-                })
-                .collect();
+                    mentions.push(String::from(value));
+                }
+            });
+            return mentions;
         }
 
         self.extract_mentioned_screennames_with_indices(s)
@@ -700,23 +740,6 @@ impl Extractor {
             .iter()
             .map(|entity| String::from(entity.get_value()))
             .collect()
-    }
-
-    // Internal UTF-8 to UTF-16 offset calculation.
-    fn scan(&self, iter: &mut Peekable<CharIndices>, limit: usize) -> i32 {
-        let mut offset: i32 = 0;
-
-        while let Some((peeked_pos, _c)) = iter.peek() {
-            if *peeked_pos >= limit {
-                break;
-            }
-
-            if let Some((_, c)) = iter.next() {
-                offset += c.len_utf16() as i32; // count UTF-16 code units
-            }
-        }
-
-        offset
     }
 }
 
@@ -743,6 +766,61 @@ impl<'a> Extract<'a> for Extractor {
         self.extract_impl(s, r_match)
     }
 
+    /// Streaming Nom extraction directly into `Vec<Entity>` without intermediate buffers.
+    fn extract_impl_nom(&self, s: &'a str, r_match: RuleMatch) -> Vec<Entity<'a>> {
+        let mut entities = Vec::new();
+        let is_ascii = s.is_ascii();
+        let mut cur_byte = 0usize;
+        let mut start_index: i32 = 0;
+
+        nom_parser::parse_tweet_with(s, |entity| {
+            let rule = nom_entity_type_to_rule(entity.entity_type);
+            if rule == Rule::invalid_char || rule == Rule::emoji || !r_match(rule) {
+                return;
+            }
+
+            let entity = if rule == Rule::url || rule == Rule::url_without_protocol {
+                let requires_exact_tld = rule == Rule::url_without_protocol;
+                match validate_url_nom(&entity, requires_exact_tld) {
+                    Some(0) => entity,
+                    Some(trim_bytes) => NomEntity::new_url(
+                        entity.entity_type,
+                        &entity.value[..entity.value.len() - trim_bytes],
+                        entity.start,
+                        entity.end - trim_bytes,
+                        entity.host_start.unwrap_or(entity.start),
+                        entity
+                            .host_end
+                            .unwrap_or(entity.end)
+                            .min(entity.end - trim_bytes),
+                    ),
+                    None => return,
+                }
+            } else {
+                entity
+            };
+
+            let end_index = if is_ascii {
+                start_index = as_i32(entity.start);
+                as_i32(entity.end)
+            } else {
+                start_index += utf16_len(&s[cur_byte..entity.start]);
+                let end = start_index + utf16_len(&s[entity.start..entity.end]);
+                cur_byte = entity.end;
+                end
+            };
+
+            if let Some(e) =
+                self.entity_from_pair(UnprocessedEntity::NomEntity(entity), start_index, end_index)
+            {
+                entities.push(e);
+            }
+            start_index = end_index;
+        });
+
+        entities
+    }
+
     fn create_result(
         &self,
         s: &'a str,
@@ -750,12 +828,15 @@ impl<'a> Extract<'a> for Extractor {
         scanned: &mut Vec<UnprocessedEntity<'a>>,
     ) -> Vec<Entity<'a>> {
         let mut entities = Vec::with_capacity(count);
-        let mut iter = s.char_indices().peekable();
+        let mut cur_byte = 0usize;
         let mut start_index = 0;
 
         while let Some(entity) = scanned.pop() {
-            start_index += self.scan(iter.by_ref(), entity.start());
-            let end_index = start_index + self.scan(iter.by_ref(), entity.end());
+            let estart = entity.start();
+            let eend = entity.end();
+            start_index += utf16_len(&s[cur_byte..estart]);
+            let end_index = start_index + utf16_len(&s[estart..eend]);
+            cur_byte = eend;
             if let Some(e) = self.entity_from_pair(entity, start_index, end_index) {
                 entities.push(e);
             }
@@ -796,7 +877,7 @@ impl<'a> Extract<'a> for Extractor {
         if self.parser_backend == ParserBackend::Nom {
             let nom_entities = nom_parser::parse_mentions_only(s);
             let mut entities = Vec::with_capacity(nom_entities.len());
-            let mut iter = s.char_indices().peekable();
+            let mut cur_byte = 0usize;
             let mut start_index: i32 = 0;
 
             for entity in nom_entities {
@@ -804,9 +885,10 @@ impl<'a> Extract<'a> for Extractor {
                 if entity.entity_type != NomEntityType::Username {
                     continue;
                 }
-                // Calculate UTF-16 indices
-                start_index += self.scan(iter.by_ref(), entity.start);
-                let end_index = start_index + self.scan(iter.by_ref(), entity.end);
+                // Calculate UTF-16 indices (O(1) for ASCII slices)
+                start_index += utf16_len(&s[cur_byte..entity.start]);
+                let end_index = start_index + utf16_len(&s[entity.start..entity.end]);
+                cur_byte = entity.end;
                 // Strip the @ prefix from the value
                 let value = &entity.value[calculate_offset(entity.value)..];
                 entities.push(Entity::new(Type::MENTION, value, start_index, end_index));
@@ -831,13 +913,14 @@ impl<'a> Extract<'a> for Extractor {
         if self.parser_backend == ParserBackend::Nom {
             let nom_entities = nom_parser::parse_cashtags_only(s);
             let mut entities = Vec::with_capacity(nom_entities.len());
-            let mut iter = s.char_indices().peekable();
+            let mut cur_byte = 0usize;
             let mut start_index: i32 = 0;
 
             for entity in nom_entities {
-                // Calculate UTF-16 indices
-                start_index += self.scan(iter.by_ref(), entity.start);
-                let end_index = start_index + self.scan(iter.by_ref(), entity.end);
+                // Calculate UTF-16 indices (O(1) for ASCII slices)
+                start_index += utf16_len(&s[cur_byte..entity.start]);
+                let end_index = start_index + utf16_len(&s[entity.start..entity.end]);
+                cur_byte = entity.end;
                 // Strip the $ prefix from the value
                 let value = &entity.value[1..];
                 entities.push(Entity::new(Type::CASHTAG, value, start_index, end_index));
@@ -887,23 +970,102 @@ impl<'a> ValidatingExtractor<'a> {
         }
     }
 
+    /// Initialize the [ValidatingExtractor] text length data, returning a borrowed
+    /// slice when `s` is already NFC-normalized (or pure ASCII) to avoid allocation.
+    pub(crate) fn prep_input_cow<'b>(&mut self, s: &'b str) -> Cow<'b, str> {
+        // Fast path 1: pure ASCII (SIMD via `is_ascii`).
+        if s.is_ascii() {
+            let len = as_i32(s.len());
+            self.ld = LengthData {
+                normalized_length: len,
+                original_length: len,
+            };
+            return Cow::Borrowed(s);
+        }
+
+        // Skip leading ASCII prefix up to the byte before the first non-ASCII byte
+        // (an ASCII byte immediately before a non-ASCII byte could compose with a combining mark).
+        let first = find_first_non_ascii(s.as_bytes()).unwrap_or(0);
+        let check_start = first.saturating_sub(1);
+        let tail = &s[check_start..];
+
+        // Fast path 2: single-pass byte-accelerated NFC-inert check + UTF-16 length count.
+        // Skips UTF-8 decoding for ASCII, CJK (0xE5..=0xE9 -> U+5000..=U+9FFF),
+        // Hangul Syllables (0xEB..=0xEC -> U+B000..=U+CFFF), and Emoji
+        // (0xF0 0x9F 0x80..=0xAB -> U+1F000..=U+1FAFF).
+        let tail_bytes = tail.as_bytes();
+        let tail_len = tail_bytes.len();
+        let mut all_inert = true;
+        let mut tail_utf16: usize = 0;
+        let mut i = 0;
+
+        while i < tail_len {
+            let b = tail_bytes[i];
+            if b < 0x80 {
+                tail_utf16 += 1;
+                i += 1;
+            } else if (0xE5..=0xE9).contains(&b) || (0xEB..=0xEC).contains(&b) {
+                // Guaranteed U+5000..=U+9FFF (CJK) or U+B000..=U+CFFF (Hangul Syllables)
+                tail_utf16 += 1;
+                i += 3;
+            } else if b == 0xE3
+                && i + 2 < tail_len
+                && ((tail_bytes[i + 1] == 0x81 && tail_bytes[i + 2] >= 0x81)
+                    || (tail_bytes[i + 1] == 0x83 && tail_bytes[i + 2] <= 0xBA))
+            {
+                // Guaranteed U+3041..=U+307F (Hiragana) or U+30C0..=U+30FA (Katakana)
+                tail_utf16 += 1;
+                i += 3;
+            } else if b == 0xF0
+                && i + 3 < tail_len
+                && tail_bytes[i + 1] == 0x9F
+                && (0x80..=0xAB).contains(&tail_bytes[i + 2])
+            {
+                // Guaranteed U+1F000..=U+1FAFF (Emoji & Symbols)
+                tail_utf16 += 2;
+                i += 4;
+            } else {
+                let c = tail[i..].chars().next().unwrap();
+                if !is_nfc_inert(c) {
+                    all_inert = false;
+                    break;
+                }
+                tail_utf16 += if (c as u32) >= 0x10000 { 2 } else { 1 };
+                i += c.len_utf8();
+            }
+        }
+
+        if all_inert {
+            let len = as_i32(check_start + tail_utf16);
+            self.ld = LengthData {
+                normalized_length: len,
+                original_length: len,
+            };
+            return Cow::Borrowed(s);
+        }
+
+        if is_nfc(tail) {
+            let len = as_i32(check_start) + utf16_len_non_ascii(tail);
+            self.ld = LengthData {
+                normalized_length: len,
+                original_length: len,
+            };
+            return Cow::Borrowed(s);
+        }
+
+        let mut nfc = String::with_capacity(s.len());
+        nfc.push_str(&s[..check_start]);
+        nfc.extend(tail.nfc());
+        self.ld = LengthData {
+            normalized_length: as_i32(check_start) + utf16_len_non_ascii(&nfc[check_start..]),
+            original_length: as_i32(check_start) + utf16_len_non_ascii(tail),
+        };
+        Cow::Owned(nfc)
+    }
+
     /// Initialize the [ValidatingExtractor] text length data.
     pub fn prep_input(&mut self, s: &str) -> String {
-        // Avoid allocation if already NFC-normalized
-        let nfc: String = if is_nfc(s) {
-            s.to_string()
-        } else {
-            s.nfc().collect()
-        };
-        let (nfc_length, nfc_length_utf8) = calculate_length(nfc.as_str());
-        let (original_length, original_length_utf8) = calculate_length(s);
-        self.ld = LengthData {
-            normalized_length: nfc_length,
-            normalized_length_utf8: nfc_length_utf8,
-            original_length,
-            original_length_utf8,
-        };
-        nfc
+        self.prep_input_cow(s).into_owned()
     }
 
     /// Create a new Extractor from text that is already nfc-normalized. There's no need to call
@@ -912,16 +1074,14 @@ impl<'a> ValidatingExtractor<'a> {
         configuration: &'a Configuration,
         s: &str,
     ) -> ValidatingExtractor<'a> {
-        let (length, length_utf8) = calculate_length(s);
+        let length = utf16_len(s);
         ValidatingExtractor {
             extract_url_without_protocol: true,
             parser_backend: ParserBackend::default(),
             config: configuration,
             ld: LengthData {
                 normalized_length: length,
-                normalized_length_utf8: length_utf8,
                 original_length: length,
-                original_length_utf8: length_utf8,
             },
         }
     }
@@ -932,16 +1092,14 @@ impl<'a> ValidatingExtractor<'a> {
         s: &str,
         parser_backend: ParserBackend,
     ) -> ValidatingExtractor<'a> {
-        let (length, length_utf8) = calculate_length(s);
+        let length = utf16_len(s);
         ValidatingExtractor {
             extract_url_without_protocol: true,
             parser_backend,
             config: configuration,
             ld: LengthData {
                 normalized_length: length,
-                normalized_length_utf8: length_utf8,
                 original_length: length,
-                original_length_utf8: length_utf8,
             },
         }
     }
@@ -955,16 +1113,37 @@ impl<'a> ValidatingExtractor<'a> {
             .map(|entity| String::from(entity.get_value()))
             .collect()
     }
-}
 
-fn calculate_length(text: &str) -> (i32, i32) {
-    let mut length: i32 = 0;
-    let mut length_utf8: i32 = 0;
-    for c in text.chars() {
-        length += as_i32(c.len_utf16());
-        length_utf8 += 1;
+    fn finalize_result(
+        &self,
+        metrics: &TextMetrics,
+        entities: Vec<Entity<'a>>,
+    ) -> ExtractResult<'a> {
+        let normalized_tweet_offset: i32 = self.ld.original_length - self.ld.normalized_length;
+        let scaled_weighted_length = if self.config.scale > 0 {
+            metrics.weighted_count / self.config.scale
+        } else {
+            0
+        };
+        let is_valid =
+            metrics.is_valid && scaled_weighted_length <= self.config.max_weighted_tweet_length;
+        let permillage = if self.config.max_weighted_tweet_length > 0 {
+            ((scaled_weighted_length as i64 * 1000) / self.config.max_weighted_tweet_length as i64)
+                as i32
+        } else {
+            0
+        };
+
+        let results = TwitterTextParseResults::new(
+            scaled_weighted_length,
+            permillage,
+            is_valid,
+            Range::new(0, metrics.offset + normalized_tweet_offset - 1),
+            Range::new(0, metrics.valid_offset + normalized_tweet_offset - 1),
+        );
+
+        ExtractResult::new(results, entities)
     }
-    (length, length_utf8)
 }
 
 impl<'a> Extract<'a> for ValidatingExtractor<'a> {
@@ -985,6 +1164,79 @@ impl<'a> Extract<'a> for ValidatingExtractor<'a> {
 
     fn extract(&self, s: &'a str, r_match: RuleMatch) -> Self::T {
         self.extract_impl(s, r_match)
+    }
+
+    /// Streaming Nom validation & extraction without intermediate `Vec<NomEntity>` or
+    /// `Vec<UnprocessedEntity>` allocations.
+    fn extract_impl_nom(&self, s: &'a str, r_match: RuleMatch) -> ExtractResult<'a> {
+        if s.is_empty() {
+            return self.empty_result();
+        }
+        let mut metrics = TextMetrics::new(self.config, self.ld.normalized_length);
+        let mut entities = Vec::new();
+        let mut cur_byte = 0usize;
+        let mut start_index = 0;
+
+        nom_parser::parse_tweet_with(s, |entity| {
+            let rule = nom_entity_type_to_rule(entity.entity_type);
+
+            if rule == Rule::invalid_char {
+                start_index += metrics.scan_slice(&s[cur_byte..entity.start], TrackAction::Text);
+                cur_byte = entity.start;
+                metrics.is_valid = false;
+            } else if rule == Rule::emoji {
+                if self.config.emoji_parsing_enabled && is_valid_emoji(entity.value) {
+                    start_index +=
+                        metrics.scan_slice(&s[cur_byte..entity.start], TrackAction::Text);
+                    metrics.weighted_count += self.config.default_weight;
+                    start_index +=
+                        metrics.scan_slice(&s[entity.start..entity.end], TrackAction::Emoji);
+                    cur_byte = entity.end;
+                }
+            } else if r_match(rule) {
+                let entity = if rule == Rule::url || rule == Rule::url_without_protocol {
+                    let requires_exact_tld = rule == Rule::url_without_protocol;
+                    match validate_url_nom(&entity, requires_exact_tld) {
+                        Some(0) => entity,
+                        Some(trim_bytes) => NomEntity::new_url(
+                            entity.entity_type,
+                            &entity.value[..entity.value.len() - trim_bytes],
+                            entity.start,
+                            entity.end - trim_bytes,
+                            entity.host_start.unwrap_or(entity.start),
+                            entity
+                                .host_end
+                                .unwrap_or(entity.end)
+                                .min(entity.end - trim_bytes),
+                        ),
+                        None => return,
+                    }
+                } else {
+                    entity
+                };
+
+                start_index += metrics.scan_slice(&s[cur_byte..entity.start], TrackAction::Text);
+                let action = if rule == Rule::url || rule == Rule::url_without_protocol {
+                    TrackAction::Url
+                } else {
+                    TrackAction::Text
+                };
+                let end_index =
+                    start_index + metrics.scan_slice(&s[entity.start..entity.end], action);
+                cur_byte = entity.end;
+                if let Some(e) = self.entity_from_pair(
+                    UnprocessedEntity::NomEntity(entity),
+                    start_index,
+                    end_index,
+                ) {
+                    entities.push(e);
+                }
+                start_index = end_index;
+            }
+        });
+
+        metrics.scan_slice(&s[cur_byte..], TrackAction::Text);
+        self.finalize_result(&metrics, entities)
     }
 
     // Overrides to skip early exits - ValidatingExtractor must always scan full text
@@ -1023,25 +1275,30 @@ impl<'a> Extract<'a> for ValidatingExtractor<'a> {
         count: usize,
         scanned: &mut Vec<UnprocessedEntity<'a>>,
     ) -> ExtractResult<'a> {
-        let mut iter = s.char_indices().peekable();
+        let mut cur_byte = 0usize;
         let mut metrics = TextMetrics::new(self.config, self.ld.normalized_length);
         let mut entities = Vec::with_capacity(count);
         let mut start_index = 0;
         while let Some(entity) = scanned.pop() {
-            start_index += metrics.scan(iter.by_ref(), entity.start(), TrackAction::Text);
+            let estart = entity.start();
+            let eend = entity.end();
+            start_index += metrics.scan_slice(&s[cur_byte..estart], TrackAction::Text);
+            cur_byte = estart;
             let r = entity.as_rule();
             if r == Rule::invalid_char {
                 metrics.is_valid = false;
             } else if r == Rule::emoji && self.config.emoji_parsing_enabled {
                 metrics.weighted_count += self.config.default_weight;
-                start_index += metrics.scan(iter.by_ref(), entity.end(), TrackAction::Emoji);
+                start_index += metrics.scan_slice(&s[estart..eend], TrackAction::Emoji);
+                cur_byte = eend;
             } else {
                 let action = if r == Rule::url || r == Rule::url_without_protocol {
                     TrackAction::Url
                 } else {
                     TrackAction::Text
                 };
-                let end_index = start_index + metrics.scan(iter.by_ref(), entity.end(), action);
+                let end_index = start_index + metrics.scan_slice(&s[estart..eend], action);
+                cur_byte = eend;
                 if let Some(e) = self.entity_from_pair(entity, start_index, end_index) {
                     entities.push(e);
                 }
@@ -1049,32 +1306,8 @@ impl<'a> Extract<'a> for ValidatingExtractor<'a> {
             }
         }
 
-        metrics.scan(iter.by_ref(), s.len(), TrackAction::Text);
-
-        let normalized_tweet_offset: i32 = self.ld.original_length - self.ld.normalized_length;
-        let scaled_weighted_length = if self.config.scale > 0 {
-            metrics.weighted_count / self.config.scale
-        } else {
-            0
-        };
-        let is_valid =
-            metrics.is_valid && scaled_weighted_length <= self.config.max_weighted_tweet_length;
-        let permillage = if self.config.max_weighted_tweet_length > 0 {
-            ((scaled_weighted_length as i64 * 1000) / self.config.max_weighted_tweet_length as i64)
-                as i32
-        } else {
-            0
-        };
-
-        let results = TwitterTextParseResults::new(
-            scaled_weighted_length,
-            permillage,
-            is_valid,
-            Range::new(0, metrics.offset + normalized_tweet_offset - 1),
-            Range::new(0, metrics.valid_offset + normalized_tweet_offset - 1),
-        );
-
-        ExtractResult::new(results, entities)
+        metrics.scan_slice(&s[cur_byte..], TrackAction::Text);
+        self.finalize_result(&metrics, entities)
     }
 
     fn extract_reply_username(&self, s: &'a str) -> MentionResult<'a> {
@@ -1142,6 +1375,14 @@ struct TextMetrics<'a> {
     /// configuration's ranges don't begin at 0 and every code point must be
     /// looked up.
     fast_path: Option<(i32, i32)>,
+    /// 1-entry cached interval `(start, end, weight)` for the most recently queried
+    /// non-fast-path code point (covering both hit ranges and miss gaps between sorted ranges).
+    /// Avoids repeated range scans/binary searches across runs of CJK, Hangul, Emoji, etc.
+    cache_start: i32,
+    cache_end: i32,
+    cache_weight: i32,
+    /// Lazily computed sorted-and-disjoint flag for `config.ranges`.
+    ranges_sorted: Option<bool>,
     config: &'a Configuration,
 }
 
@@ -1155,6 +1396,28 @@ impl<'a> TextMetrics<'a> {
             None => Some((i32::MAX, config.default_weight)),
             Some(_) => None,
         };
+        let ranges_sorted = if std::ptr::eq(config, twitter_text_config::config_v4()) {
+            Some(true) // v4 ranges are verified sorted and disjoint
+        } else if config.ranges.len() <= 8 {
+            Some(
+                config
+                    .ranges
+                    .windows(2)
+                    .all(|w| w[0].range.end() < w[1].range.start()),
+            )
+        } else {
+            None // check lazily on first non-fast-path code point
+        };
+        // Pre-seed the 1-entry cache with the open-ended tail above the last range
+        // when ranges are known sorted (instant O(1) hit for CJK/Hangul/Emoji in v2/v3!).
+        let (cache_start, cache_end, cache_weight) = if ranges_sorted == Some(true)
+            && let Some(last) = config.ranges.last()
+            && last.range.end() < i32::MAX
+        {
+            (last.range.end() + 1, i32::MAX, config.default_weight)
+        } else {
+            (1, 0, config.default_weight) // empty interval
+        };
         TextMetrics {
             is_valid: true,
             weighted_count: 0,
@@ -1163,13 +1426,12 @@ impl<'a> TextMetrics<'a> {
             normalized_length,
             scaled_max_weighted_tweet_length: config.max_weighted_tweet_length * config.scale,
             fast_path,
+            cache_start,
+            cache_end,
+            cache_weight,
+            ranges_sorted,
             config,
         }
-    }
-
-    fn add_char(&mut self, c: char) {
-        let len_utf16: i32 = as_i32(c.len_utf16());
-        self.add_offset(len_utf16);
     }
 
     fn add_offset(&mut self, offset: i32) {
@@ -1179,33 +1441,56 @@ impl<'a> TextMetrics<'a> {
         }
     }
 
-    fn track_emoji(&mut self, c: char) {
-        self.add_char(c);
-    }
-
     fn track_url(&mut self, count: i32) {
         self.weighted_count += self.config.transformed_url_length * self.config.scale;
         self.add_offset(count);
     }
 
-    fn track_text(&mut self, c: char) {
-        if self.offset < self.normalized_length {
-            let code_point: i32 = c as i32;
-            // Fast path: the leading range covers ASCII, Latin-1 and the other
-            // common scripts, so most code points are answered without a scan.
-            let char_weight = match self.fast_path {
-                Some((end, weight)) if code_point <= end => weight,
-                _ => self.weight_for_code_point(code_point),
-            };
-            self.weighted_count += char_weight;
-            self.add_char(c);
-        }
-    }
+    fn weight_for_code_point(&mut self, code_point: i32) -> i32 {
+        let ranges = &self.config.ranges;
+        let is_sorted = match self.ranges_sorted {
+            Some(b) => b,
+            None => {
+                let sorted = ranges
+                    .windows(2)
+                    .all(|w| w[0].range.end() < w[1].range.start());
+                self.ranges_sorted = Some(sorted);
+                sorted
+            }
+        };
 
-    #[cold]
-    #[inline(never)]
-    fn weight_for_code_point(&self, code_point: i32) -> i32 {
-        for range in self.config.ranges.iter() {
+        if is_sorted {
+            let idx = if ranges.len() <= 8 {
+                ranges
+                    .iter()
+                    .position(|r| r.range.end() >= code_point)
+                    .unwrap_or(ranges.len())
+            } else {
+                ranges.partition_point(|r| r.range.end() < code_point)
+            };
+            if let Some(r) = ranges.get(idx)
+                && r.range.start() <= code_point
+            {
+                self.cache_start = r.range.start();
+                self.cache_end = r.range.end();
+                self.cache_weight = r.weight;
+                return r.weight;
+            }
+            // Cache the miss gap between adjacent sorted ranges so runs of CJK/Hangul/Emoji
+            // in v4 only perform one binary search per script block!
+            let gap_start = if idx > 0 {
+                ranges[idx - 1].range.end() + 1
+            } else {
+                0
+            };
+            let gap_end = ranges.get(idx).map_or(i32::MAX, |r| r.range.start() - 1);
+            self.cache_start = gap_start;
+            self.cache_end = gap_end;
+            self.cache_weight = self.config.default_weight;
+            return self.config.default_weight;
+        }
+
+        for range in ranges.iter() {
             if range.contains(code_point) {
                 return range.weight;
             }
@@ -1213,43 +1498,138 @@ impl<'a> TextMetrics<'a> {
         self.config.default_weight
     }
 
-    fn scan(&mut self, iter: &mut Peekable<CharIndices>, limit: usize, action: TrackAction) -> i32 {
-        let mut offset: i32 = 0;
+    #[inline(always)]
+    fn add_uniform_run(&mut self, run_chars: i32, weight: i32) {
+        let n = run_chars.min((self.normalized_length - self.offset).max(0));
+        if n > 0 {
+            let added = (n as i64) * (weight as i64);
+            if self.is_valid
+                && (self.weighted_count as i64) + added
+                    <= self.scaled_max_weighted_tweet_length as i64
+            {
+                self.weighted_count += added as i32;
+                self.offset += n;
+                self.valid_offset += n;
+            } else {
+                if self.is_valid
+                    && weight > 0
+                    && self.weighted_count <= self.scaled_max_weighted_tweet_length
+                {
+                    let fit = ((self.scaled_max_weighted_tweet_length - self.weighted_count)
+                        / weight)
+                        .clamp(0, n);
+                    self.valid_offset += fit;
+                }
+                self.weighted_count = self
+                    .weighted_count
+                    .saturating_add(added.min(i32::MAX as i64) as i32);
+                self.offset += n;
+            }
+        }
+    }
+
+    fn scan_slice(&mut self, slice: &str, action: TrackAction) -> i32 {
+        if slice.is_empty() {
+            return 0;
+        }
 
         match action {
             TrackAction::Text => {
-                while let Some(&(pos, c)) = iter.peek() {
-                    if pos >= limit {
-                        break;
-                    }
-                    iter.next();
-                    offset += as_i32(c.len_utf16());
-                    self.track_text(c);
+                // Bulk ASCII fast path: avoid per-char UTF-8 decode & per-char tracking
+                if slice.is_ascii()
+                    && let Some((end, weight)) = self.fast_path
+                    && end >= 127
+                    && weight > 0
+                {
+                    let total_len = as_i32(slice.len());
+                    self.add_uniform_run(total_len, weight);
+                    return total_len;
                 }
+
+                // Loop for non-ASCII / mixed slices using leading fast_path + 1-entry script
+                // interval cache (hit or miss gap), with byte-level bulk runs for ASCII,
+                // Kana/CJK Punct (0xE3), CJK Ideographs (0xE5..=0xE9), and Hangul (0xEB..=0xEC).
+                let (fast_end, fast_weight) = self.fast_path.unwrap_or((-1, 0));
+                let mut cache_start = self.cache_start;
+                let mut cache_end = self.cache_end;
+                let mut cache_weight = self.cache_weight;
+                let mut slice_u16: i32 = 0;
+                let bytes = slice.as_bytes();
+                let len = bytes.len();
+                let mut i = 0;
+
+                while i < len {
+                    let b = bytes[i];
+                    if b < 0x80 && fast_end >= 127 {
+                        let run_start = i;
+                        i += 1;
+                        while i < len && bytes[i] < 0x80 {
+                            i += 1;
+                        }
+                        let run_len = as_i32(i - run_start);
+                        slice_u16 += run_len;
+                        self.add_uniform_run(run_len, fast_weight);
+                        continue;
+                    }
+
+                    // 3-byte UTF-8 bulk runs when the cached interval covers the entire lead-byte block
+                    let in_cached_3byte = |lead: u8, cs: i32, ce: i32| -> bool {
+                        (lead == 0xE3 && cs <= 0x3000 && ce >= 0x3FFF)
+                            || ((0xE5..=0xE9).contains(&lead) && cs <= 0x5000 && ce >= 0x9FFF)
+                            || ((0xEB..=0xEC).contains(&lead) && cs <= 0xB000 && ce >= 0xCFFF)
+                    };
+                    if in_cached_3byte(b, cache_start, cache_end) {
+                        let mut run_chars: i32 = 1;
+                        i += 3;
+                        while i < len && in_cached_3byte(bytes[i], cache_start, cache_end) {
+                            run_chars += 1;
+                            i += 3;
+                        }
+                        slice_u16 += run_chars;
+                        self.add_uniform_run(run_chars, cache_weight);
+                        continue;
+                    }
+
+                    let c = slice[i..].chars().next().unwrap();
+                    i += c.len_utf8();
+                    let cp = c as i32;
+                    let u16_len = if cp >= 0x10000 { 2 } else { 1 };
+                    slice_u16 += u16_len;
+                    if self.offset < self.normalized_length {
+                        let w = if cp <= fast_end {
+                            fast_weight
+                        } else if cp >= cache_start && cp <= cache_end {
+                            cache_weight
+                        } else {
+                            let w = self.weight_for_code_point(cp);
+                            cache_start = self.cache_start;
+                            cache_end = self.cache_end;
+                            cache_weight = self.cache_weight;
+                            w
+                        };
+                        self.weighted_count += w;
+                        self.offset += u16_len;
+                        if self.is_valid
+                            && self.weighted_count <= self.scaled_max_weighted_tweet_length
+                        {
+                            self.valid_offset += u16_len;
+                        }
+                    }
+                }
+
+                slice_u16
             }
             TrackAction::Emoji => {
-                while let Some(&(pos, c)) = iter.peek() {
-                    if pos >= limit {
-                        break;
-                    }
-                    iter.next();
-                    offset += as_i32(c.len_utf16());
-                    self.track_emoji(c);
-                }
+                let offset = utf16_len(slice);
+                self.add_offset(offset);
+                offset
             }
             TrackAction::Url => {
-                while let Some(&(pos, c)) = iter.peek() {
-                    if pos >= limit {
-                        break;
-                    }
-                    iter.next();
-                    offset += as_i32(c.len_utf16());
-                }
+                let offset = utf16_len(slice);
                 self.track_url(offset);
+                offset
             }
         }
-
-        offset
     }
 }
 
@@ -1486,7 +1866,7 @@ fn validate_url(p: Pair, requires_exact_tld: bool, parser_backend: ParserBackend
 /// Validates a URL parsed by the nom parser.
 /// Returns Some(trim_bytes) if valid (0 means no trimming needed),
 /// or None if the URL is invalid.
-fn validate_url_nom(entity: &NomEntity, requires_exact_tld: bool) -> Option<usize> {
+pub(crate) fn validate_url_nom(entity: &NomEntity, requires_exact_tld: bool) -> Option<usize> {
     let original = entity.value;
 
     // Get the host/domain portion using the stored positions
@@ -1562,8 +1942,80 @@ fn validate_url_nom(entity: &NomEntity, requires_exact_tld: bool) -> Option<usiz
     }
 }
 
+/// Fast-path TLD check for the most common ASCII TLDs before falling back to the PHF set
+/// (avoids SipHash128 on the majority of real-world URLs).
+#[inline]
+fn is_valid_tld_fast(tld: &str) -> bool {
+    let b = tld.as_bytes();
+    if b.len() == 3
+        && (b.eq_ignore_ascii_case(b"com")
+            || b.eq_ignore_ascii_case(b"org")
+            || b.eq_ignore_ascii_case(b"net")
+            || b.eq_ignore_ascii_case(b"gov")
+            || b.eq_ignore_ascii_case(b"edu"))
+    {
+        return true;
+    }
+    if b.len() == 2
+        && (b.eq_ignore_ascii_case(b"co")
+            || b.eq_ignore_ascii_case(b"io")
+            || b.eq_ignore_ascii_case(b"jp")
+            || b.eq_ignore_ascii_case(b"uk")
+            || b.eq_ignore_ascii_case(b"de"))
+    {
+        return true;
+    }
+    is_valid_tld_case_insensitive(tld)
+}
+
 /// Validate punycode for a domain string (used by nom parser validation).
 fn valid_punycode_str(original: &str, domain: &str) -> bool {
+    let orig_bytes = original.as_bytes();
+    let has_protocol = orig_bytes
+        .get(..7)
+        .is_some_and(|b| b.eq_ignore_ascii_case(b"http://"))
+        || orig_bytes
+            .get(..8)
+            .is_some_and(|b| b.eq_ignore_ascii_case(b"https://"));
+
+    // Fast path: pure ASCII domains without "--" (punycode) pass UTS-46 identity
+    // mapping iff they satisfy DNS length limits (1..=253 total, 1..=63 per label).
+    // Check ASCII, label lengths, and "--" in a single byte scan.
+    let bytes = domain.as_bytes();
+    if !bytes.is_empty() && bytes.len() <= 253 && bytes[0] != b'.' && bytes[bytes.len() - 1] != b'.'
+    {
+        let mut label_len = 0usize;
+        let mut prev_byte = 0u8;
+        let mut needs_uts46 = false;
+        let mut valid_ascii_dns = true;
+
+        for &b in bytes {
+            if b >= 128 || (b == b'-' && prev_byte == b'-') {
+                needs_uts46 = true;
+                break;
+            }
+            if b == b'.' {
+                if label_len == 0 || label_len > 63 {
+                    valid_ascii_dns = false;
+                    break;
+                }
+                label_len = 0;
+            } else {
+                label_len += 1;
+            }
+            prev_byte = b;
+        }
+
+        if !needs_uts46 {
+            if !valid_ascii_dns || label_len == 0 || label_len > 63 {
+                return false;
+            }
+            return length_check(original, domain, domain, has_protocol);
+        }
+    } else if domain.is_ascii() && !domain.contains("--") {
+        return false;
+    }
+
     let uts46 = Uts46::new();
 
     let result = uts46.to_ascii(
@@ -1574,17 +2026,7 @@ fn valid_punycode_str(original: &str, domain: &str) -> bool {
     );
 
     match result {
-        Ok(s) => {
-            // Check that the ASCII form isn't too long for the URL
-            let orig_bytes = original.as_bytes();
-            let has_protocol = orig_bytes
-                .get(..7)
-                .is_some_and(|b| b.eq_ignore_ascii_case(b"http://"))
-                || orig_bytes
-                    .get(..8)
-                    .is_some_and(|b| b.eq_ignore_ascii_case(b"https://"));
-            length_check(original, domain, &s, has_protocol)
-        }
+        Ok(s) => length_check(original, domain, &s, has_protocol),
         Err(_) => false,
     }
 }
@@ -1597,20 +2039,14 @@ fn valid_punycode_str(original: &str, domain: &str) -> bool {
 ///
 /// Returns Some(byte_position) of the valid domain end, or None if no valid TLD found.
 fn find_valid_tld_boundary(domain: &str, requires_exact_tld: bool) -> Option<usize> {
-    // First check if domain has any script mixing (Latin followed by non-Latin in same label)
-    let has_script_mixing_in_domain = domain.split('.').any(has_script_mixing);
+    let is_ascii = domain.is_ascii();
 
-    // Find all dot positions in the domain
-    let dot_positions: Vec<usize> = domain
-        .char_indices()
-        .filter(|(_, c)| *c == '.')
-        .map(|(i, _)| i)
-        .collect();
-
-    if has_script_mixing_in_domain {
+    // Script mixing (Latin followed by non-Latin in the same label) is only possible
+    // when the domain contains non-ASCII characters.
+    if !is_ascii && domain.split('.').any(has_script_mixing) {
         // For domains with script mixing, work left to right to find the first valid TLD
         // before the script boundary (e.g., "example.comだよね.comtest" -> "example.com")
-        for &dot_pos in &dot_positions {
+        for (dot_pos, _) in domain.match_indices('.') {
             let after_dot = &domain[dot_pos + 1..];
             let segment_end = after_dot.find('.').unwrap_or(after_dot.len());
             let segment = &after_dot[..segment_end];
@@ -1620,8 +2056,7 @@ fn find_valid_tld_boundary(domain: &str, requires_exact_tld: bool) -> Option<usi
                 let boundary = find_script_boundary(segment);
                 let effective_segment = &segment[..boundary];
 
-                if !effective_segment.is_empty() && is_valid_tld_case_insensitive(effective_segment)
-                {
+                if !effective_segment.is_empty() && is_valid_tld_fast(effective_segment) {
                     let end_pos = dot_pos + 1 + effective_segment.len();
                     #[cfg(test)]
                     eprintln!(
@@ -1634,25 +2069,28 @@ fn find_valid_tld_boundary(domain: &str, requires_exact_tld: bool) -> Option<usi
         }
     }
 
-    // Normal case: work right to left to find the rightmost valid TLD
-    for &dot_pos in dot_positions.iter().rev() {
-        let after_dot = &domain[dot_pos + 1..];
-        let segment_end = after_dot.find('.').unwrap_or(after_dot.len());
-        let segment = &after_dot[..segment_end];
+    // Normal case: work right to left without allocating a Vec of dot positions
+    let bytes = domain.as_bytes();
+    let mut seg_end = bytes.len();
+    let mut search_end = bytes.len();
+    while let Some(dot_pos) = memchr::memrchr(b'.', &bytes[..search_end]) {
+        let segment = &domain[dot_pos + 1..seg_end];
 
         // Check if this segment is a valid TLD (case-insensitive, no heap allocation)
-        if is_valid_tld_case_insensitive(segment) {
+        if is_valid_tld_fast(segment) {
             // Check if the segment before this TLD contains underscores
             // If so, this is not a valid URL (domain_segment can't have underscores)
-            let before_dot = &domain[..dot_pos];
-            let prev_segment = before_dot.rsplit('.').next().unwrap_or(before_dot);
-            if prev_segment.contains('_') {
+            let prev_start = memchr::memrchr(b'.', &bytes[..dot_pos]).map_or(0, |p| p + 1);
+            if memchr::memchr(b'_', &bytes[prev_start..dot_pos]).is_some() {
                 // The segment before the TLD has an underscore - skip this TLD
                 #[cfg(test)]
                 eprintln!(
                     "find_valid_tld_boundary: rejecting TLD '{}' because prev segment '{}' contains underscore",
-                    segment, prev_segment
+                    segment,
+                    &domain[prev_start..dot_pos]
                 );
+                seg_end = dot_pos;
+                search_end = dot_pos;
                 continue;
             }
 
@@ -1668,18 +2106,19 @@ fn find_valid_tld_boundary(domain: &str, requires_exact_tld: bool) -> Option<usi
         // Check if a valid TLD is a prefix of this segment followed by hyphen
         // This handles cases like "domain.com-that-you..." where "com" is valid
         // but "com-that-you..." is not.
-        if let Some(hyphen_pos) = segment.find('-') {
+        if let Some(hyphen_pos) = memchr::memchr(b'-', segment.as_bytes()) {
             let before_hyphen = &segment[..hyphen_pos];
-            if is_valid_tld_case_insensitive(before_hyphen) {
-                // Also check if the segment before this TLD contains underscores
-                let before_dot = &domain[..dot_pos];
-                let prev_segment = before_dot.rsplit('.').next().unwrap_or(before_dot);
-                if prev_segment.contains('_') {
+            if is_valid_tld_fast(before_hyphen) {
+                let prev_start = memchr::memrchr(b'.', &bytes[..dot_pos]).map_or(0, |p| p + 1);
+                if memchr::memchr(b'_', &bytes[prev_start..dot_pos]).is_some() {
                     #[cfg(test)]
                     eprintln!(
                         "find_valid_tld_boundary: rejecting TLD '{}' (before hyphen) because prev segment '{}' contains underscore",
-                        before_hyphen, prev_segment
+                        before_hyphen,
+                        &domain[prev_start..dot_pos]
                     );
+                    seg_end = dot_pos;
+                    search_end = dot_pos;
                     continue;
                 }
 
@@ -1712,6 +2151,9 @@ fn find_valid_tld_boundary(domain: &str, requires_exact_tld: bool) -> Option<usi
                 }
             }
         }
+
+        seg_end = dot_pos;
+        search_end = dot_pos;
     }
 
     // No valid TLD found
@@ -1729,13 +2171,14 @@ fn find_valid_tld_boundary(domain: &str, requires_exact_tld: bool) -> Option<usi
 /// Domain labels cannot mix ASCII and non-ASCII characters (except punycode xn--).
 /// For example, "example.comだよね" should be trimmed to "example.com"
 fn find_valid_domain_end(domain: &str) -> usize {
-    let mut valid_end = domain.len();
+    if domain.is_ascii() {
+        return domain.len();
+    }
 
-    // Check each label from right to left
-    let labels: Vec<&str> = domain.split('.').collect();
+    let mut valid_end = domain.len();
     let mut pos = domain.len();
 
-    for label in labels.iter().rev() {
+    for label in domain.rsplit('.') {
         let label_start = pos - label.len();
 
         // Check if this label has script mixing (ASCII then non-ASCII)
@@ -1857,18 +2300,14 @@ fn as_i32(us: usize) -> i32 {
 #[derive(PartialEq, Eq, Hash, Debug, Clone, Copy)]
 struct LengthData {
     normalized_length: i32,
-    normalized_length_utf8: i32,
     original_length: i32,
-    original_length_utf8: i32,
 }
 
 impl LengthData {
     fn empty() -> LengthData {
         LengthData {
             normalized_length: 0,
-            normalized_length_utf8: 0,
             original_length: 0,
-            original_length_utf8: 0,
         }
     }
 }
@@ -3302,6 +3741,54 @@ mod debug_tests {
                     "{:?} {:?}",
                     backend,
                     lower
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn test_is_nfc_inert_exhaustive() {
+        use std::collections::HashSet;
+        use unicode_normalization::char::{canonical_combining_class, decompose_canonical};
+        use unicode_normalization::{IsNormalized, is_nfc_quick};
+
+        // Collect every character that can appear as the second character of a canonical
+        // composition pair (inverse of 2-char canonical decomposition, plus Hangul V and T).
+        let mut comp_rhs = HashSet::new();
+        for cp in 0x1161u32..=0x11C2u32 {
+            if let Some(c) = char::from_u32(cp) {
+                comp_rhs.insert(c);
+            }
+        }
+        for cp in 0u32..=0x10FFFFu32 {
+            if let Some(c) = char::from_u32(cp) {
+                let mut decomp = Vec::new();
+                decompose_canonical(c, |d| decomp.push(d));
+                if decomp.len() == 2 {
+                    comp_rhs.insert(decomp[1]);
+                }
+            }
+        }
+
+        // Verify every code point claimed NFC-inert by `is_nfc_inert` satisfies all 3 UAX #15
+        // sufficient conditions for NFC invariance.
+        for cp in 0u32..=0x10FFFFu32 {
+            if let Some(c) = char::from_u32(cp)
+                && is_nfc_inert(c)
+            {
+                assert_eq!(
+                    canonical_combining_class(c),
+                    0,
+                    "U+{cp:04X} has non-zero CCC"
+                );
+                assert_eq!(
+                    is_nfc_quick(std::iter::once(c)),
+                    IsNormalized::Yes,
+                    "U+{cp:04X} is not NFC_QC=Yes"
+                );
+                assert!(
+                    !comp_rhs.contains(&c),
+                    "U+{cp:04X} can appear as composition RHS"
                 );
             }
         }
