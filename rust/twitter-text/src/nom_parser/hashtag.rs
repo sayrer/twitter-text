@@ -47,8 +47,10 @@ pub fn is_hashtag_letter_or_mark(c: char) -> bool {
 /// These are allowed in hashtags but don't count as "letters".
 #[inline]
 fn is_hashtag_special(c: char) -> bool {
+    if c.is_ascii() {
+        return c.is_ascii_digit() || c == '_';
+    }
     pest::unicode::DECIMAL_NUMBER(c)
-        || c == '_'
         || matches!(
             c,
             '\u{200c}' // ZWNJ
@@ -75,11 +77,11 @@ fn is_hashtag_special(c: char) -> bool {
 pub fn parse_hashtag(input: &str) -> IResult<&str, &str> {
     let bytes = input.as_bytes();
 
-    // Check for hashtag prefix
+    // Check for hashtag prefix (# or fullwidth ＃ = EF BC 83)
     let prefix_len = if bytes.first() == Some(&b'#') {
         1
-    } else if input.starts_with('\u{ff03}') {
-        '\u{ff03}'.len_utf8()
+    } else if bytes.len() >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBC && bytes[2] == 0x83 {
+        3
     } else {
         return Err(nom::Err::Error(nom::error::Error::new(
             input,
@@ -87,27 +89,51 @@ pub fn parse_hashtag(input: &str) -> IResult<&str, &str> {
         )));
     };
 
-    let after_prefix = &input[prefix_len..];
-
-    // Check we don't start with variation selector or enclosing keycap
-    if after_prefix.starts_with('\u{fe0f}') || after_prefix.starts_with('\u{20e3}') {
+    if prefix_len >= bytes.len() {
         return Err(nom::Err::Error(nom::error::Error::new(
             input,
-            nom::error::ErrorKind::Not,
+            nom::error::ErrorKind::Satisfy,
         )));
     }
 
-    // Parse hashtag text - must contain at least one letter/mark
+    // Check we don't start with variation selector (U+FE0F = EF B8 8F) or enclosing keycap (U+20E3 = E2 83 A3)
+    let first_after = bytes[prefix_len];
+    if first_after >= 128 {
+        let after_prefix = &input[prefix_len..];
+        if after_prefix.starts_with('\u{fe0f}') || after_prefix.starts_with('\u{20e3}') {
+            return Err(nom::Err::Error(nom::error::Error::new(
+                input,
+                nom::error::ErrorKind::Not,
+            )));
+        }
+    }
+
+    // Fast ASCII byte loop; falls back to full Unicode char loop only on non-ASCII bytes
     let mut end_pos = prefix_len;
     let mut has_letter = false;
 
-    for c in after_prefix.chars() {
-        if is_hashtag_letter_or_mark(c) {
-            has_letter = true;
-            end_pos += c.len_utf8();
-        } else if is_hashtag_special(c) {
-            end_pos += c.len_utf8();
+    while end_pos < bytes.len() {
+        let b = bytes[end_pos];
+        if b < 128 {
+            if b.is_ascii_alphabetic() {
+                has_letter = true;
+                end_pos += 1;
+            } else if b.is_ascii_digit() || b == b'_' {
+                end_pos += 1;
+            } else {
+                break;
+            }
         } else {
+            for c in input[end_pos..].chars() {
+                if is_hashtag_letter_or_mark(c) {
+                    has_letter = true;
+                    end_pos += c.len_utf8();
+                } else if is_hashtag_special(c) {
+                    end_pos += c.len_utf8();
+                } else {
+                    break;
+                }
+            }
             break;
         }
     }

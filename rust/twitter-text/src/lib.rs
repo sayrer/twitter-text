@@ -107,13 +107,13 @@ pub fn parse_with_parser_backend(
     parser_backend: ParserBackend,
 ) -> TwitterTextParseResults {
     let mut extractor = ValidatingExtractor::with_parser_backend(config, parser_backend);
-    let input = extractor.prep_input(text);
+    let input = extractor.prep_input_cow(text);
     if extract_urls {
         extractor
-            .extract_urls_with_indices(input.as_str())
+            .extract_urls_with_indices(input.as_ref())
             .parse_results
     } else {
-        extractor.extract_scan(input.as_str()).parse_results
+        extractor.extract_scan(input.as_ref()).parse_results
     }
 }
 

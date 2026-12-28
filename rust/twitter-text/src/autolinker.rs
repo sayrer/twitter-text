@@ -4,7 +4,8 @@
 
 use crate::entity;
 use crate::entity::Entity;
-use crate::extractor::{Extract, Extractor, ParserBackend};
+use crate::extractor::{Extract, Extractor, ParserBackend, validate_url_nom};
+use crate::nom_parser::{self, NomEntityType};
 use std::borrow::Cow;
 
 /// Get the character at a given UTF-16 offset in a string.
@@ -196,6 +197,58 @@ impl<'a> Autolinker<'a> {
         }
     }
 
+    #[inline]
+    fn has_modifiers(&self) -> bool {
+        self.link_attribute_modifier.is_some() || self.link_text_modifier.is_some()
+    }
+
+    #[inline]
+    fn write_tagged_symbol(&self, sym: char, buf: &mut String) {
+        if self.symbol_tag.is_empty() {
+            buf.push(sym);
+        } else {
+            buf.push('<');
+            buf.push_str(self.symbol_tag);
+            buf.push('>');
+            buf.push(sym);
+            buf.push_str("</");
+            buf.push_str(self.symbol_tag);
+            buf.push('>');
+        }
+    }
+
+    #[inline]
+    fn write_tagged_text(&self, text: &str, buf: &mut String) {
+        if self.text_with_symbol_tag.is_empty() {
+            escape_html_into(text, buf);
+        } else {
+            buf.push('<');
+            buf.push_str(self.text_with_symbol_tag);
+            buf.push('>');
+            escape_html_into(text, buf);
+            buf.push_str("</");
+            buf.push_str(self.text_with_symbol_tag);
+            buf.push('>');
+        }
+    }
+
+    #[inline]
+    fn write_tagged_text2(&self, part1: &str, part2: &str, buf: &mut String) {
+        if self.text_with_symbol_tag.is_empty() {
+            escape_html_into(part1, buf);
+            escape_html_into(part2, buf);
+        } else {
+            buf.push('<');
+            buf.push_str(self.text_with_symbol_tag);
+            buf.push('>');
+            escape_html_into(part1, buf);
+            escape_html_into(part2, buf);
+            buf.push_str("</");
+            buf.push_str(self.text_with_symbol_tag);
+            buf.push('>');
+        }
+    }
+
     fn link_to_text(
         &self,
         entity: &Entity,
@@ -213,18 +266,18 @@ impl<'a> Autolinker<'a> {
         }
 
         // Call link text modifier if set
-        let text = if let Some(ref modifier) = self.link_text_modifier {
-            modifier.modify(entity, original_text)
+        let text: Cow<'_, str> = if let Some(ref modifier) = self.link_text_modifier {
+            Cow::Owned(modifier.modify(entity, original_text))
         } else {
-            original_text.to_string()
+            Cow::Borrowed(original_text)
         };
 
         buf.push_str("<a");
         for (k, v) in attributes {
             buf.push(' ');
-            buf.push_str(&escape_html(k));
+            escape_html_into(k, buf);
             buf.push_str("=\"");
-            buf.push_str(&escape_html(v));
+            escape_html_into(v, buf);
             buf.push('"');
         }
         buf.push('>');
@@ -263,25 +316,150 @@ impl<'a> Autolinker<'a> {
         }
     }
 
-    fn link_to_hashtag(&self, entity: &Entity, text: &str, buf: &mut String) {
-        let hash_char = char_at_utf16_offset(text, entity.get_start()).unwrap_or('#');
+    #[inline]
+    fn write_hashtag_link(&self, hash_char: char, hashtag: &str, is_rtl: bool, buf: &mut String) {
+        let inc_sym =
+            self.username_include_symbol || !(hash_char == '@' || hash_char == '\u{FF20}');
+        if !inc_sym {
+            self.write_tagged_symbol(hash_char, buf);
+        }
+        buf.push_str("<a href=\"");
+        escape_html_into(self.hashtag_url_base, buf);
+        escape_html_into(hashtag, buf);
+        buf.push_str("\" title=\"#");
+        escape_html_into(hashtag, buf);
+        buf.push_str("\" class=\"");
+        escape_html_into(self.hashtag_class, buf);
+        if is_rtl {
+            buf.push_str(" rtl");
+        }
+        if self.no_follow {
+            buf.push_str("\" rel=\"nofollow\">");
+        } else {
+            buf.push_str("\">");
+        }
+        if inc_sym {
+            self.write_tagged_symbol(hash_char, buf);
+        }
+        self.write_tagged_text(hashtag, buf);
+        buf.push_str("</a>");
+    }
+
+    #[inline]
+    fn write_cashtag_link(&self, cashtag: &str, buf: &mut String) {
+        buf.push_str("<a href=\"");
+        escape_html_into(self.cashtag_url_base, buf);
+        escape_html_into(cashtag, buf);
+        buf.push_str("\" title=\"$");
+        escape_html_into(cashtag, buf);
+        buf.push_str("\" class=\"");
+        escape_html_into(self.cashtag_class, buf);
+        if self.no_follow {
+            buf.push_str("\" rel=\"nofollow\">");
+        } else {
+            buf.push_str("\">");
+        }
+        self.write_tagged_symbol('$', buf);
+        self.write_tagged_text(cashtag, buf);
+        buf.push_str("</a>");
+    }
+
+    #[inline]
+    fn write_mention_link(
+        &self,
+        at_char: char,
+        value: &str,
+        list_slug: &str,
+        is_list: bool,
+        buf: &mut String,
+    ) {
+        let inc_sym = self.username_include_symbol || !(at_char == '@' || at_char == '\u{FF20}');
+        if !inc_sym {
+            self.write_tagged_symbol(at_char, buf);
+        }
+        buf.push_str("<a class=\"");
+        if is_list {
+            escape_html_into(self.list_class, buf);
+            buf.push_str("\" href=\"");
+            escape_html_into(self.list_url_base, buf);
+            escape_html_into(value, buf);
+            escape_html_into(list_slug, buf);
+        } else {
+            escape_html_into(self.username_class, buf);
+            buf.push_str("\" href=\"");
+            escape_html_into(self.username_url_base, buf);
+            escape_html_into(value, buf);
+            if self.include_data_screen_name {
+                buf.push_str("\" data-screen-name=\"");
+                escape_html_into(value, buf);
+            }
+        }
+        if self.no_follow {
+            buf.push_str("\" rel=\"nofollow\">");
+        } else {
+            buf.push_str("\">");
+        }
+        if inc_sym {
+            self.write_tagged_symbol(at_char, buf);
+        }
+        if is_list {
+            self.write_tagged_text2(value, list_slug, buf);
+        } else {
+            self.write_tagged_text(value, buf);
+        }
+        buf.push_str("</a>");
+    }
+
+    #[inline]
+    fn write_simple_url_link(&self, url: &str, buf: &mut String) {
+        buf.push_str("<a href=\"");
+        escape_html_into(url, buf);
+        if !self.url_class.is_empty() {
+            buf.push_str("\" class=\"");
+            escape_html_into(self.url_class, buf);
+        }
+        if !self.url_target.is_empty() {
+            buf.push_str("\" target=\"");
+            escape_html_into(self.url_target, buf);
+        }
+        if self.no_follow {
+            buf.push_str("\" rel=\"nofollow\">");
+        } else {
+            buf.push_str("\">");
+        }
+        escape_html_into(url, buf);
+        buf.push_str("</a>");
+    }
+
+    fn link_to_hashtag(&self, entity: &Entity, hash_char: char, is_rtl: bool, buf: &mut String) {
         let hashtag = entity.get_value();
-        let mut attrs: Attributes = Vec::new();
+        if !self.has_modifiers() {
+            self.write_hashtag_link(hash_char, hashtag, is_rtl, buf);
+            return;
+        }
+
+        let mut attrs: Attributes = Vec::with_capacity(4);
         attrs.push((HREF.to_string(), self.hashtag_url_base.to_owned() + hashtag));
         attrs.push((TITLE.to_string(), "#".to_owned() + hashtag));
 
-        if contains_rtl(text) {
+        if is_rtl {
             attrs.push((CLASS.to_string(), self.hashtag_class.to_owned() + " rtl"));
         } else {
             attrs.push((CLASS.to_string(), self.hashtag_class.to_string()));
         }
-        let hash_str = hash_char.to_string();
-        self.link_to_text_with_symbol(entity, &hash_str, hashtag, &mut attrs, buf);
+        let mut hash_buf = [0u8; 4];
+        let hash_str = hash_char.encode_utf8(&mut hash_buf);
+        self.link_to_text_with_symbol(entity, hash_str, hashtag, &mut attrs, buf);
     }
 
-    fn link_to_cashtag(&self, entity: &Entity, _text: &str, buf: &mut String) {
+    fn link_to_cashtag(&self, entity: &Entity, buf: &mut String) {
         let cashtag = entity.get_value();
-        let mut attrs: Attributes = Vec::new();
+        if !self.has_modifiers() {
+            self.write_cashtag_link(cashtag, buf);
+            return;
+        }
+
+        let mut attrs: Attributes = Vec::with_capacity(4);
         attrs.push((HREF.to_string(), self.cashtag_url_base.to_owned() + cashtag));
         attrs.push((TITLE.to_string(), "$".to_owned() + cashtag));
         attrs.push((CLASS.to_string(), String::from(self.cashtag_class)));
@@ -289,13 +467,21 @@ impl<'a> Autolinker<'a> {
         self.link_to_text_with_symbol(entity, "$", cashtag, &mut attrs, buf);
     }
 
-    fn link_to_mention_and_list(&self, entity: &Entity, text: &str, buf: &mut String) {
-        let mut mention = String::from(entity.get_value());
-        let at_char = char_at_utf16_offset(text, entity.get_start()).unwrap_or('@');
-        let mut attrs: Attributes = Vec::new();
+    fn link_to_mention_and_list(&self, entity: &Entity, at_char: char, buf: &mut String) {
+        let value = entity.get_value();
+        let list_slug = entity.get_list_slug();
+        let is_list = entity.get_type() == entity::Type::MENTION && !list_slug.is_empty();
 
-        if entity.get_type() == entity::Type::MENTION && !entity.get_list_slug().is_empty() {
-            mention.push_str(entity.get_list_slug());
+        if !self.has_modifiers() {
+            self.write_mention_link(at_char, value, list_slug, is_list, buf);
+            return;
+        }
+
+        let mut mention = String::from(value);
+        let mut attrs: Attributes = Vec::with_capacity(4);
+
+        if is_list {
+            mention.push_str(list_slug);
             attrs.push((CLASS.to_string(), self.list_class.to_owned()));
             attrs.push((HREF.to_string(), self.list_url_base.to_owned() + &mention));
         } else {
@@ -309,100 +495,112 @@ impl<'a> Autolinker<'a> {
             }
         }
 
-        let at_str = at_char.to_string();
-        self.link_to_text_with_symbol(entity, &at_str, mention.as_str(), &mut attrs, buf);
+        let mut at_buf = [0u8; 4];
+        let at_str = at_char.encode_utf8(&mut at_buf);
+        self.link_to_text_with_symbol(entity, at_str, mention.as_str(), &mut attrs, buf);
     }
 
-    fn link_to_url(&self, entity: &Entity, _text: &str, buf: &mut String) {
-        let url = entity.get_value();
-        let mut link_text = escape_html(url);
-        if !entity.get_display_url().is_empty() && !entity.get_expanded_url().is_empty() {
-            // Goal: If a user copies and pastes a tweet containing t.co'ed link, the resulting paste
-            // should contain the full original URL (expanded_url), not the display URL.
-            //
-            // Method: Whenever possible, we actually emit HTML that contains expanded_url, and use
-            // font-size:0 to hide those parts that should not be displayed
-            // (because they are not part of display_url).
-            // Elements with font-size:0 get copied even though they are not visible.
-            // Note that display:none doesn't work here. Elements with display:none don't get copied.
-            //
-            // Additionally, we want to *display* ellipses, but we don't want them copied.
-            // To make this happen we wrap the ellipses in a tco-ellipsis class and provide an onCopy
-            // handler that sets display:none on everything with the tco-ellipsis class.
-            //
-            // As an example: The user tweets "hi http://longdomainname.com/foo"
-            // This gets shortened to "hi http://t.co/xyzabc", with display_url = "…nname.com/foo"
-            // This will get rendered as:
-            // <span class='tco-ellipsis'> <!-- This stuff should get displayed but not copied -->
-            //   …
-            //   <!-- There's a chance the onCopy event handler might not fire. In case that happens,
-            //        we include an &nbsp; here so that the … doesn't bump up against the URL and ruin it.
-            //        The &nbsp; is inside the tco-ellipsis span so that when the onCopy handler *does*
-            //        fire, it doesn't get copied.  Otherwise the copied text would have two spaces
-            //        in a row, e.g. "hi  http://longdomainname.com/foo".
-            //   <span style='font-size:0'>&nbsp;</span>
-            // </span>
-            // <span style='font-size:0'>  <!-- This stuff should get copied but not displayed -->
-            //   http://longdomai
-            // </span>
-            // <span class='js-display-url'> <!-- This stuff should get displayed *and* copied -->
-            //   nname.com/foo
-            // </span>
-            // <span class='tco-ellipsis'> <!-- This stuff should get displayed but not copied -->
-            //   <span style='font-size:0'>&nbsp;</span>
-            //   …
-            // </span>
-            //
-            // Exception: pic.twitter.com images, for which expandedUrl =
-            // "https://twitter.com/username/status/1234/photo/1
-            // For those URLs, display_url is not a substring of expanded_url,
-            // so we don't do anything special to render the elided parts.
-            // For a pic.twitter.com URL, the only elided part will be the "https://", so this is fine.
-            let display_url_sans_ellipses = entity.get_display_url().replace("…", "");
-            let expanded_url = entity.get_expanded_url();
-            let index = expanded_url.find(&display_url_sans_ellipses);
-            if let Some(display_url_index_in_expanded_url) = index {
-                let before_display_url = &expanded_url[..display_url_index_in_expanded_url];
-                let after_display_url = &expanded_url
-                    [display_url_index_in_expanded_url + display_url_sans_ellipses.len()..];
-                let preceding_ellipsis = if entity.get_display_url().starts_with("…") {
-                    "…"
-                } else {
-                    ""
-                };
-                let following_ellipsis = if entity.get_display_url().ends_with("…") {
-                    "…"
-                } else {
-                    ""
-                };
-                let invisible_span = "<span ".to_owned() + self.invisible_tag_attrs + ">";
-
-                let mut sb = String::from("<span class='tco-ellipsis'>");
-                sb += preceding_ellipsis;
-                sb += &invisible_span;
-                sb += "&nbsp;</span></span>";
-                sb += &invisible_span;
-                sb += &escape_html(before_display_url);
-                sb += "</span>";
-                sb += "<span class='js-display-url'>";
-                sb += &escape_html(&display_url_sans_ellipses);
-                sb += "</span>";
-                sb += &invisible_span;
-                sb += &escape_html(after_display_url);
-                sb += "</span>";
-                sb += "<span class='tco-ellipsis'>";
-                sb += &invisible_span;
-                sb += "&nbsp;</span>";
-                sb += following_ellipsis;
-                sb += "</span>";
-
-                link_text = Cow::Owned(sb);
-            } else {
-                link_text = escape_html(entity.get_display_url());
-            }
+    fn write_url_display_text(&self, entity: &Entity, buf: &mut String) {
+        let display_url = entity.get_display_url();
+        let expanded_url = entity.get_expanded_url();
+        if display_url.is_empty() || expanded_url.is_empty() {
+            escape_html_into(entity.get_value(), buf);
+            return;
         }
 
-        let mut attrs: Attributes = Vec::new();
+        let display_url_sans_ellipses = display_url.replace('…', "");
+        if let Some(display_url_index_in_expanded_url) =
+            expanded_url.find(&display_url_sans_ellipses)
+        {
+            let before_display_url = &expanded_url[..display_url_index_in_expanded_url];
+            let after_display_url = &expanded_url
+                [display_url_index_in_expanded_url + display_url_sans_ellipses.len()..];
+            let preceding_ellipsis = if display_url.starts_with('…') {
+                "…"
+            } else {
+                ""
+            };
+            let following_ellipsis = if display_url.ends_with('…') {
+                "…"
+            } else {
+                ""
+            };
+
+            buf.push_str("<span class='tco-ellipsis'>");
+            buf.push_str(preceding_ellipsis);
+            buf.push_str("<span ");
+            buf.push_str(self.invisible_tag_attrs);
+            buf.push_str(">&nbsp;</span></span><span ");
+            buf.push_str(self.invisible_tag_attrs);
+            buf.push('>');
+            escape_html_into(before_display_url, buf);
+            buf.push_str("</span><span class='js-display-url'>");
+            escape_html_into(&display_url_sans_ellipses, buf);
+            buf.push_str("</span><span ");
+            buf.push_str(self.invisible_tag_attrs);
+            buf.push('>');
+            escape_html_into(after_display_url, buf);
+            buf.push_str("</span><span class='tco-ellipsis'><span ");
+            buf.push_str(self.invisible_tag_attrs);
+            buf.push_str(">&nbsp;</span>");
+            buf.push_str(following_ellipsis);
+            buf.push_str("</span>");
+        } else {
+            escape_html_into(display_url, buf);
+        }
+    }
+
+    fn link_to_url(&self, entity: &Entity, buf: &mut String) {
+        let url = entity.get_value();
+        if !self.has_modifiers() {
+            if entity.get_expanded_url().is_empty() {
+                self.write_simple_url_link(url, buf);
+                return;
+            }
+            buf.push_str("<a href=\"");
+            escape_html_into(url, buf);
+            buf.push_str("\" title=\"");
+            escape_html_into(entity.get_expanded_url(), buf);
+            if !self.url_class.is_empty() {
+                buf.push_str("\" class=\"");
+                escape_html_into(self.url_class, buf);
+            }
+            if !self.url_target.is_empty() {
+                buf.push_str("\" target=\"");
+                escape_html_into(self.url_target, buf);
+            }
+            if self.no_follow {
+                buf.push_str("\" rel=\"nofollow\">");
+            } else {
+                buf.push_str("\">");
+            }
+            self.write_url_display_text(entity, buf);
+            buf.push_str("</a>");
+            return;
+        }
+
+        let link_text: Cow<'_, str> =
+            if !entity.get_display_url().is_empty() && !entity.get_expanded_url().is_empty() {
+                // Goal: If a user copies and pastes a tweet containing t.co'ed link, the resulting paste
+                // should contain the full original URL (expanded_url), not the display URL.
+                //
+                // Method: Whenever possible, we actually emit HTML that contains expanded_url, and use
+                // font-size:0 to hide those parts that should not be displayed
+                // (because they are not part of display_url).
+                // Elements with font-size:0 get copied even though they are not visible.
+                // Note that display:none doesn't work here. Elements with display:none don't get copied.
+                //
+                // Additionally, we want to *display* ellipses, but we don't want them copied.
+                // To make this happen we wrap the ellipses in a tco-ellipsis class and provide an onCopy
+                // handler that sets display:none on everything with the tco-ellipsis class.
+                let mut sb = String::with_capacity(entity.get_expanded_url().len() + 256);
+                self.write_url_display_text(entity, &mut sb);
+                Cow::Owned(sb)
+            } else {
+                escape_html(url)
+            };
+
+        let mut attrs: Attributes = Vec::with_capacity(5);
         attrs.push((HREF.to_string(), String::from(url)));
         if !entity.get_expanded_url().is_empty() {
             attrs.push((TITLE.to_string(), String::from(entity.get_expanded_url())));
@@ -417,50 +615,171 @@ impl<'a> Autolinker<'a> {
     }
 
     pub fn autolink_entities(&self, text: &str, entities: &Vec<Entity>) -> String {
-        let mut buf = String::with_capacity(text.len() * 2);
+        if entities.is_empty() {
+            return text.to_string();
+        }
+
+        let mut buf = String::with_capacity(text.len() + entities.len() * 128);
+        let is_ascii = text.is_ascii();
+        let mut has_rtl: Option<bool> = if is_ascii { Some(false) } else { None };
         // Track position in both UTF-16 code units (for entity indices) and bytes (for slicing)
         let mut utf16_offset = 0i32;
         let mut byte_offset = 0usize;
 
         for entity in entities {
-            // Find byte position corresponding to entity start (UTF-16 offset)
             let entity_start_utf16 = entity.get_start();
-            while utf16_offset < entity_start_utf16 && byte_offset < text.len() {
-                let c = text[byte_offset..].chars().next().unwrap();
-                buf.push(c);
-                utf16_offset += c.len_utf16() as i32;
-                byte_offset += c.len_utf8();
+            if is_ascii {
+                let target = (entity_start_utf16.max(0) as usize).min(text.len());
+                if target > byte_offset {
+                    buf.push_str(&text[byte_offset..target]);
+                    byte_offset = target;
+                    utf16_offset = target as i32;
+                }
+            } else {
+                let chunk_start = byte_offset;
+                while utf16_offset < entity_start_utf16 && byte_offset < text.len() {
+                    let c = text[byte_offset..].chars().next().unwrap();
+                    utf16_offset += c.len_utf16() as i32;
+                    byte_offset += c.len_utf8();
+                }
+                if byte_offset > chunk_start {
+                    buf.push_str(&text[chunk_start..byte_offset]);
+                }
             }
 
             match entity.get_type() {
-                entity::Type::URL => self.link_to_url(entity, text, &mut buf),
-                entity::Type::HASHTAG => self.link_to_hashtag(entity, text, &mut buf),
-                entity::Type::MENTION => self.link_to_mention_and_list(entity, text, &mut buf),
-                entity::Type::CASHTAG => self.link_to_cashtag(entity, text, &mut buf),
+                entity::Type::URL => self.link_to_url(entity, &mut buf),
+                entity::Type::HASHTAG => {
+                    let hash_char = if utf16_offset == entity_start_utf16 {
+                        text[byte_offset..].chars().next().unwrap_or('#')
+                    } else {
+                        char_at_utf16_offset(text, entity_start_utf16).unwrap_or('#')
+                    };
+                    let is_rtl = *has_rtl.get_or_insert_with(|| contains_rtl(text));
+                    self.link_to_hashtag(entity, hash_char, is_rtl, &mut buf);
+                }
+                entity::Type::MENTION => {
+                    let at_char = if utf16_offset == entity_start_utf16 {
+                        text[byte_offset..].chars().next().unwrap_or('@')
+                    } else {
+                        char_at_utf16_offset(text, entity_start_utf16).unwrap_or('@')
+                    };
+                    self.link_to_mention_and_list(entity, at_char, &mut buf);
+                }
+                entity::Type::CASHTAG => self.link_to_cashtag(entity, &mut buf),
                 entity::Type::FEDERATEDMENTION => {
                     // Federated mentions are not auto-linked by default
                     // Just output the text as-is
-                    buf += entity.get_value();
+                    buf.push_str(entity.get_value());
                 }
             }
 
             // Skip past the entity in the source text
             let entity_end_utf16 = entity.get_end();
-            while utf16_offset < entity_end_utf16 && byte_offset < text.len() {
-                let c = text[byte_offset..].chars().next().unwrap();
-                utf16_offset += c.len_utf16() as i32;
-                byte_offset += c.len_utf8();
+            if is_ascii {
+                let target = (entity_end_utf16.max(0) as usize).min(text.len());
+                if target > byte_offset {
+                    byte_offset = target;
+                    utf16_offset = target as i32;
+                }
+            } else {
+                while utf16_offset < entity_end_utf16 && byte_offset < text.len() {
+                    let c = text[byte_offset..].chars().next().unwrap();
+                    utf16_offset += c.len_utf16() as i32;
+                    byte_offset += c.len_utf8();
+                }
             }
         }
 
         // Append remaining text
-        buf += &text[byte_offset..];
+        buf.push_str(&text[byte_offset..]);
         buf
     }
 
     /// Auto-link all entities.
     pub fn autolink(&self, original: &str) -> String {
         let text = escape_brackets(original);
+        if self.extractor.get_parser_backend() == ParserBackend::Nom && !self.has_modifiers() {
+            let s = text.as_ref();
+            let mut buf: Option<String> = None;
+            let mut byte_offset = 0usize;
+            let mut has_rtl: Option<bool> = if s.is_ascii() { Some(false) } else { None };
+
+            nom_parser::parse_tweet_with(s, |entity| match entity.entity_type {
+                NomEntityType::Url => {
+                    let Some(trim_bytes) = validate_url_nom(&entity, false) else {
+                        return;
+                    };
+                    let url_end = entity.end - trim_bytes;
+                    let url = &entity.value[..entity.value.len() - trim_bytes];
+                    let out = buf.get_or_insert_with(|| String::with_capacity(s.len() + 256));
+                    out.push_str(&s[byte_offset..entity.start]);
+                    self.write_simple_url_link(url, out);
+                    byte_offset = url_end;
+                }
+                NomEntityType::Hashtag => {
+                    let hash_char = if entity.value.starts_with('#') {
+                        '#'
+                    } else {
+                        '\u{FF03}'
+                    };
+                    let hashtag = &entity.value[hash_char.len_utf8()..];
+                    let is_rtl = *has_rtl.get_or_insert_with(|| contains_rtl(s));
+                    let out = buf.get_or_insert_with(|| String::with_capacity(s.len() + 256));
+                    out.push_str(&s[byte_offset..entity.start]);
+                    self.write_hashtag_link(hash_char, hashtag, is_rtl, out);
+                    byte_offset = entity.end;
+                }
+                NomEntityType::Cashtag => {
+                    let cashtag = &entity.value[1..];
+                    let out = buf.get_or_insert_with(|| String::with_capacity(s.len() + 256));
+                    out.push_str(&s[byte_offset..entity.start]);
+                    self.write_cashtag_link(cashtag, out);
+                    byte_offset = entity.end;
+                }
+                NomEntityType::Username => {
+                    let at_char = if entity.value.starts_with('@') {
+                        '@'
+                    } else {
+                        '\u{FF20}'
+                    };
+                    let value = &entity.value[at_char.len_utf8()..];
+                    let out = buf.get_or_insert_with(|| String::with_capacity(s.len() + 256));
+                    out.push_str(&s[byte_offset..entity.start]);
+                    self.write_mention_link(at_char, value, "", false, out);
+                    byte_offset = entity.end;
+                }
+                NomEntityType::List => {
+                    let Some(slash_pos) = memchr::memchr(b'/', entity.value.as_bytes()) else {
+                        return;
+                    };
+                    let at_char = if entity.value.starts_with('@') {
+                        '@'
+                    } else {
+                        '\u{FF20}'
+                    };
+                    let value = &entity.value[at_char.len_utf8()..slash_pos];
+                    let list_slug = &entity.value[slash_pos..];
+                    let out = buf.get_or_insert_with(|| String::with_capacity(s.len() + 256));
+                    out.push_str(&s[byte_offset..entity.start]);
+                    self.write_mention_link(at_char, value, list_slug, true, out);
+                    byte_offset = entity.end;
+                }
+                NomEntityType::UrlWithoutProtocol
+                | NomEntityType::FederatedMention
+                | NomEntityType::Emoji
+                | NomEntityType::InvalidChar => {}
+            });
+
+            return match buf {
+                Some(mut out) => {
+                    out.push_str(&s[byte_offset..]);
+                    out
+                }
+                None => text.into_owned(),
+            };
+        }
+
         let entities = self.extractor.extract_entities_with_indices(&text);
         self.autolink_entities(&text, &entities)
     }
@@ -513,69 +832,79 @@ fn contains_rtl(s: &str) -> bool {
     false
 }
 
-/**
- * Adapted from <https://github.com/rust-lang/rust/blob/master/src/librustdoc/html/escape.rs>
- * Returns Cow::Borrowed if no escaping needed, avoiding allocation.
- */
-fn escape_html(s: &str) -> Cow<'_, str> {
-    // Fast path: check if any escaping is needed
-    let needs_escape = s
-        .bytes()
-        .any(|b| matches!(b, b'<' | b'>' | b'&' | b'\'' | b'"'));
-    if !needs_escape {
-        return Cow::Borrowed(s);
-    }
+#[inline]
+fn needs_html_escape(bytes: &[u8]) -> bool {
+    // All 5 HTML-special bytes ('"', '&', '\'', '<', '>') are <= b'>' (62).
+    // Checking `b <= b'>'` first short-circuits ASCII letters and non-ASCII UTF-8 bytes
+    // and enables LLVM auto-vectorization.
+    bytes
+        .iter()
+        .any(|&b| b <= b'>' && matches!(b, b'<' | b'>' | b'&' | b'\'' | b'"'))
+}
 
+#[inline]
+fn escape_html_into(s: &str, buf: &mut String) {
+    if !needs_html_escape(s.as_bytes()) {
+        buf.push_str(s);
+        return;
+    }
+    escape_html_into_slow(s, buf);
+}
+
+#[cold]
+fn escape_html_into_slow(s: &str, buf: &mut String) {
     let mut last = 0;
-    let mut buf = String::with_capacity(s.len() + 32);
     for (i, ch) in s.bytes().enumerate() {
-        match ch {
-            b'<' | b'>' | b'&' | b'\'' | b'"' => {
-                buf.push_str(&s[last..i]);
-                let escaped = match ch {
-                    b'>' => "&gt;",
-                    b'<' => "&lt;",
-                    b'&' => "&amp;",
-                    b'\'' => "&#39;",
-                    b'"' => "&quot;",
-                    _ => unreachable!(),
-                };
-                buf.push_str(escaped);
-                last = i + 1;
-            }
-            _ => {}
+        let escaped = match ch {
+            b'>' => "&gt;",
+            b'<' => "&lt;",
+            b'&' => "&amp;",
+            b'\'' => "&#39;",
+            b'"' => "&quot;",
+            _ => continue,
+        };
+        if last < i {
+            buf.push_str(&s[last..i]);
         }
+        buf.push_str(escaped);
+        last = i + 1;
     }
 
     if last < s.len() {
         buf.push_str(&s[last..]);
     }
+}
 
+/**
+ * Adapted from <https://github.com/rust-lang/rust/blob/master/src/librustdoc/html/escape.rs>
+ * Returns Cow::Borrowed if no escaping needed, avoiding allocation.
+ */
+fn escape_html(s: &str) -> Cow<'_, str> {
+    if !needs_html_escape(s.as_bytes()) {
+        return Cow::Borrowed(s);
+    }
+
+    let mut buf = String::with_capacity(s.len() + 32);
+    escape_html_into_slow(s, &mut buf);
     Cow::Owned(buf)
 }
 
 fn escape_brackets(s: &str) -> Cow<'_, str> {
-    // Fast path: check if any escaping is needed
-    let needs_escape = s.bytes().any(|b| matches!(b, b'<' | b'>'));
-    if !needs_escape {
+    let bytes = s.as_bytes();
+    let Some(first) = memchr::memchr2(b'<', b'>', bytes) else {
         return Cow::Borrowed(s);
-    }
+    };
 
-    let mut last = 0;
     let mut buf = String::with_capacity(s.len() + 32);
-    for (i, ch) in s.bytes().enumerate() {
-        match ch {
-            b'<' | b'>' => {
-                buf.push_str(&s[last..i]);
-                let escaped = match ch {
-                    b'>' => "&gt;",
-                    b'<' => "&lt;",
-                    _ => unreachable!(),
-                };
-                buf.push_str(escaped);
-                last = i + 1;
-            }
-            _ => {}
+    let mut last = 0;
+    let mut pos = first;
+    loop {
+        buf.push_str(&s[last..pos]);
+        buf.push_str(if bytes[pos] == b'<' { "&lt;" } else { "&gt;" });
+        last = pos + 1;
+        match memchr::memchr2(b'<', b'>', &bytes[last..]) {
+            Some(offset) => pos = last + offset,
+            None => break,
         }
     }
 

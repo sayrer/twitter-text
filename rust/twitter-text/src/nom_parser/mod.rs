@@ -49,151 +49,233 @@ fn last_char(s: &str) -> Option<char> {
 /// # Returns
 /// A vector of `NomEntity` structs, sorted by start position.
 pub fn parse_tweet(input: &str) -> Vec<NomEntity<'_>> {
-    // Pre-allocate for typical tweet entity count
-    let mut entities = Vec::with_capacity(32);
+    let mut entities = Vec::with_capacity(8);
+    parse_tweet_with(input, |entity| entities.push(entity));
+    entities
+}
+
+/// 128-byte ASCII classification table for `parse_tweet_with`:
+/// 0 = special trigger (@, #, $, *, +, control chars)
+/// 1 = plain skip ASCII punctuation/whitespace (cannot start an entity)
+/// 2 = plain skip AND safe terminator for fast ASCII word skip
+/// 3 = ASCII alphanumeric (word char / potential URL start / keycap digit)
+const ASCII_TWEET_CLASS: [u8; 128] = {
+    let mut t = [0u8; 128];
+    let mut i = 0;
+    while i < 128 {
+        let b = i as u8;
+        if b.is_ascii_alphanumeric() {
+            t[i] = 3;
+        } else if matches!(
+            b,
+            b' ' | b','
+                | b'!'
+                | b'?'
+                | b'\''
+                | b'"'
+                | b')'
+                | b']'
+                | b'}'
+                | b';'
+                | b'\n'
+                | b'\r'
+                | b'\t'
+        ) {
+            t[i] = 2;
+        } else if matches!(
+            b,
+            b'.' | b'-'
+                | b'_'
+                | b'('
+                | b'['
+                | b'{'
+                | b':'
+                | b'<'
+                | b'>'
+                | b'/'
+                | b'\\'
+                | b'|'
+                | b'`'
+                | b'~'
+                | b'='
+                | b'&'
+                | b'^'
+                | b'%'
+        ) {
+            t[i] = 1;
+        }
+        i += 1;
+    }
+    t
+};
+
+/// Streaming variant of [`parse_tweet`] that invokes `emit` for each entity
+/// in document order without allocating an intermediate `Vec<NomEntity>`.
+pub fn parse_tweet_with<'a, F: FnMut(NomEntity<'a>)>(input: &'a str, mut emit: F) {
     let mut pos = 0;
     let bytes = input.as_bytes();
-    let mut prev_char: Option<char> = None;
+    let len = bytes.len();
 
-    while pos < bytes.len() {
+    while pos < len {
         let b = bytes[pos];
 
-        // Fast path: common ASCII characters that can't start entities
-        // This covers ~80% of typical tweet content
-        // NOTE: digits 0-9, #, *, and + are NOT in this list because they can start keycap emoji
         if b < 128 {
-            // ASCII fast path
-            if matches!(
-                b,
-                b' ' | b'.'
-                    | b','
-                    | b'!'
-                    | b'?'
-                    | b'\''
-                    | b'"'
-                    | b'-'
-                    | b'_'
-                    | b'\n'
-                    | b'\r'
-                    | b'\t'
-                    | b'('
-                    | b')'
-                    | b'['
-                    | b']'
-                    | b'{'
-                    | b'}'
-                    | b':'
-                    | b';'
-                    | b'<'
-                    | b'>'
-                    | b'/'
-                    | b'\\'
-                    | b'|'
-                    | b'`'
-                    | b'~'
-                    | b'='
-                    | b'&'
-                    | b'^'
-                    | b'%'
-            ) {
-                prev_char = Some(b as char);
+            let class = ASCII_TWEET_CLASS[b as usize];
+
+            // Fast path: plain ASCII punctuation/whitespace that cannot start any entity
+            if class == 1 || class == 2 {
                 pos += 1;
+                while pos < len {
+                    let nb = bytes[pos];
+                    if nb < 128 && matches!(ASCII_TWEET_CLASS[nb as usize], 1 | 2) {
+                        pos += 1;
+                    } else {
+                        break;
+                    }
+                }
                 continue;
             }
 
-            let remaining = &input[pos..];
-            let current_char = b as char;
-
-            // Try to match an entity at this position
-            if let Some((entity, consumed)) = try_parse_entity(input, remaining, pos, prev_char) {
-                entities.push(entity);
-                // Update prev_char to last char of consumed entity
-                prev_char = last_char(&input[pos..pos + consumed]);
-                pos += consumed;
-            } else {
-                // Handle special ASCII cases that failed entity parsing
-                if b == b'$' {
-                    // $ followed by URL-like content should be skipped
-                    let after_dollar = &remaining[1..];
-                    let skip = skip_invalid_cashtag_url(after_dollar);
-                    prev_char = last_char(&input[pos..pos + 1 + skip]);
-                    pos += 1 + skip;
-                } else if b == b'@' {
-                    // @ followed by URL-like content (email) should skip
-                    let after_at = &remaining[1..];
-                    let skip = skip_email_domain(after_at);
-                    prev_char = last_char(&input[pos..pos + 1 + skip]);
-                    pos += 1 + skip;
-                } else if matches!(b, b'#' | b'*' | b'+' | b'0'..=b'9') {
-                    // These ASCII chars can start keycap emoji sequences (e.g., 1⃣)
-                    if let Some((matched, consumed)) = emoji::try_parse_emoji(remaining) {
-                        entities.push(NomEntity::new(
-                            NomEntityType::Emoji,
-                            matched,
-                            pos,
-                            pos + consumed,
-                        ));
-                        prev_char = last_char(matched);
-                        pos += consumed;
+            // Fast ASCII word skip: an ASCII alphanumeric run followed by EOF, a safe
+            // word-terminating ASCII char (class 2), or a sentence-ending period cannot
+            // contain any URL, mention, hashtag, cashtag, RT prefix, or keycap emoji.
+            if class == 3 {
+                let mut j = pos + 1;
+                while j < len {
+                    let nb = bytes[j];
+                    if nb < 128 && ASCII_TWEET_CLASS[nb as usize] == 3 {
+                        j += 1;
                     } else {
-                        prev_char = Some(current_char);
-                        pos += 1;
+                        break;
                     }
-                } else {
-                    // Regular ASCII char, just skip
-                    prev_char = Some(current_char);
-                    pos += 1;
+                }
+                if j == len {
+                    break;
+                }
+                let end_b = bytes[j];
+                if end_b < 128 {
+                    if ASCII_TWEET_CLASS[end_b as usize] == 2 {
+                        pos = j + 1;
+                        continue;
+                    }
+                    if end_b == b'.'
+                        && matches!(bytes.get(j + 1), None | Some(b' ' | b'\n' | b'\r' | b'\t'))
+                    {
+                        pos = j + 1;
+                        continue;
+                    }
                 }
             }
-        } else {
-            // Non-ASCII: need to decode UTF-8
+
             let remaining = &input[pos..];
-            let c = remaining.chars().next().unwrap();
-            let char_len = c.len_utf8();
+            let prev_char = if pos > 0 {
+                last_char(&input[..pos])
+            } else {
+                None
+            };
 
             // Try to match an entity at this position
             if let Some((entity, consumed)) = try_parse_entity(input, remaining, pos, prev_char) {
-                entities.push(entity);
-                prev_char = last_char(&input[pos..pos + consumed]);
+                emit(entity);
                 pos += consumed;
-            } else if common::is_invalid_char(c) {
-                entities.push(NomEntity::new(
-                    NomEntityType::InvalidChar,
-                    &remaining[..char_len],
-                    pos,
-                    pos + char_len,
-                ));
-                prev_char = Some(c);
-                pos += char_len;
-            } else if emoji::is_emoji_start(c) {
-                // Try to parse a potential emoji sequence
+            } else if b == b'$' {
+                // $ followed by URL-like content should be skipped
+                let skip = skip_invalid_cashtag_url(&remaining[1..]);
+                pos += 1 + skip;
+            } else if b == b'@' {
+                // @ followed by URL-like content (email) should skip
+                let skip = skip_email_domain(&remaining[1..]);
+                pos += 1 + skip;
+            } else if matches!(b, b'#' | b'*' | b'+' | b'0'..=b'9') {
+                // These ASCII chars can start keycap emoji sequences (e.g., 1⃣)
                 if let Some((matched, consumed)) = emoji::try_parse_emoji(remaining) {
-                    entities.push(NomEntity::new(
+                    emit(NomEntity::new(
                         NomEntityType::Emoji,
                         matched,
                         pos,
                         pos + consumed,
                     ));
-                    prev_char = last_char(matched);
                     pos += consumed;
                 } else {
-                    prev_char = Some(c);
-                    pos += char_len;
+                    pos += 1;
                 }
-            } else if c == '\u{ff20}' {
-                // Fullwidth @ - check for email domain
-                let after_at = &remaining[char_len..];
-                let skip = skip_email_domain(after_at);
-                prev_char = last_char(&input[pos..pos + char_len + skip]);
-                pos += char_len + skip;
             } else {
-                prev_char = Some(c);
-                pos += char_len;
+                pos += 1;
             }
+        } else {
+            // Zero-decode UTF-8 lead-byte fast skip for non-ASCII scripts that can NEVER
+            // start any entity (URL/mention/hashtag/emoji/invalid_char):
+            // - 0xD0..=0xDF: 2-byte UTF-8 (Cyrillic, Hebrew, Arabic, Syriac, Thaana: U+0400..U+07FF)
+            // - 0xE4..=0xEE: 3-byte UTF-8 (CJK Unified Ideographs, Hangul Syllables, etc.: U+4000..U+EFFF)
+            // - 0xE3 + 0x81..=0x83: 3-byte UTF-8 (Hiragana & Katakana: U+3040..U+30FF)
+            if (0xE4..=0xEE).contains(&b) {
+                pos += 3;
+                while pos < len && (0xE4..=0xEE).contains(&bytes[pos]) {
+                    pos += 3;
+                }
+                continue;
+            }
+            if (0xD0..=0xDF).contains(&b) {
+                pos += 2;
+                while pos < len && (0xD0..=0xDF).contains(&bytes[pos]) {
+                    pos += 2;
+                }
+                continue;
+            }
+            if b == 0xE3 && pos + 2 < len && (0x81..=0x83).contains(&bytes[pos + 1]) {
+                pos += 3;
+                continue;
+            }
+
+            // Remaining non-ASCII lead bytes: decode UTF-8
+            let remaining = &input[pos..];
+            let c = remaining.chars().next().unwrap();
+            let char_len = c.len_utf8();
+
+            if matches!(c, '\u{ff20}' | '\u{ff03}') || url::is_latin_accent(c) {
+                let prev_char = if pos > 0 {
+                    last_char(&input[..pos])
+                } else {
+                    None
+                };
+                if let Some((entity, consumed)) = try_parse_entity(input, remaining, pos, prev_char)
+                {
+                    emit(entity);
+                    pos += consumed;
+                    continue;
+                }
+                if c == '\u{ff20}' {
+                    // Fullwidth @ - check for email domain
+                    let skip = skip_email_domain(&remaining[char_len..]);
+                    pos += char_len + skip;
+                    continue;
+                }
+            } else if common::is_invalid_char(c) {
+                emit(NomEntity::new(
+                    NomEntityType::InvalidChar,
+                    &remaining[..char_len],
+                    pos,
+                    pos + char_len,
+                ));
+                pos += char_len;
+                continue;
+            } else if emoji::is_emoji_start(c) {
+                // Try to parse a potential emoji sequence
+                if let Some((matched, consumed)) = emoji::try_parse_emoji(remaining) {
+                    emit(NomEntity::new(
+                        NomEntityType::Emoji,
+                        matched,
+                        pos,
+                        pos + consumed,
+                    ));
+                    pos += consumed;
+                    continue;
+                }
+            }
+
+            pos += char_len;
         }
     }
-
-    entities
 }
 
 /// Parse a tweet and return only mention entities (usernames and lists).
@@ -201,35 +283,30 @@ pub fn parse_tweet(input: &str) -> Vec<NomEntity<'_>> {
 /// Uses memchr to skip directly to @ characters, avoiding all URL/hashtag parsing.
 pub fn parse_mentions_only(input: &str) -> Vec<NomEntity<'_>> {
     let mut entities = Vec::with_capacity(8);
+    parse_mentions_only_with(input, |e| entities.push(e));
+    entities
+}
+
+/// Streaming variant of [`parse_mentions_only`] using single-pass `memchr2`.
+pub fn parse_mentions_only_with<'a, F: FnMut(NomEntity<'a>)>(input: &'a str, mut emit: F) {
     let bytes = input.as_bytes();
     let mut pos = 0;
 
     while pos < bytes.len() {
-        // Use memchr to find the next @ character (SIMD-accelerated)
-        let remaining_bytes = &bytes[pos..];
-
-        // Find ASCII @ first
-        let at_pos = memchr::memchr(b'@', remaining_bytes);
-
-        // Also need to find fullwidth @ (U+FF20 = 0xEF 0xBC 0xA0 in UTF-8)
-        // We look for 0xEF which starts the sequence
-        let fullwidth_pos = find_fullwidth_at(remaining_bytes);
-
-        // Take the earlier of the two
-        let next_at = match (at_pos, fullwidth_pos) {
-            (Some(a), Some(f)) => Some(a.min(f)),
-            (Some(a), None) => Some(a),
-            (None, Some(f)) => Some(f),
-            (None, None) => None,
+        // Single-pass SIMD scan for ASCII '@' or UTF-8 lead byte 0xEF of fullwidth '＠' (EF BC A0)
+        let Some(offset) = memchr::memchr2(b'@', 0xEF, &bytes[pos..]) else {
+            break;
         };
+        pos += offset;
 
-        let at_offset = match next_at {
-            Some(offset) => offset,
-            None => break, // No more @ in the text
+        let prefix_len = if bytes[pos] == b'@' {
+            1
+        } else if bytes.get(pos + 1..pos + 3) == Some(&[0xBC, 0xA0]) {
+            3
+        } else {
+            pos += 1;
+            continue;
         };
-
-        pos += at_offset;
-        let prefix_len = if bytes[pos] == b'@' { 1 } else { 3 };
 
         // Check predecessor - mentions shouldn't be preceded by certain characters
         // Exception: RT@ pattern
@@ -292,7 +369,7 @@ pub fn parse_mentions_only(input: &str) -> Vec<NomEntity<'_>> {
                         None
                     };
                     if !prev_char.is_some_and(mention::invalid_federated_predecessor) {
-                        entities.push(NomEntity::new(
+                        emit(NomEntity::new(
                             NomEntityType::FederatedMention,
                             matched,
                             pos,
@@ -313,7 +390,7 @@ pub fn parse_mentions_only(input: &str) -> Vec<NomEntity<'_>> {
                         false
                     };
                     if !has_invalid_suffix {
-                        entities.push(NomEntity::new_list(
+                        emit(NomEntity::new_list(
                             matched,
                             pos,
                             pos + consumed,
@@ -334,7 +411,7 @@ pub fn parse_mentions_only(input: &str) -> Vec<NomEntity<'_>> {
                         false
                     };
                     if !has_invalid_suffix {
-                        entities.push(NomEntity::new(
+                        emit(NomEntity::new(
                             NomEntityType::Username,
                             matched,
                             pos,
@@ -350,8 +427,6 @@ pub fn parse_mentions_only(input: &str) -> Vec<NomEntity<'_>> {
         // Failed to parse - skip this @ and continue
         pos += prefix_len;
     }
-
-    entities
 }
 
 /// Parse a tweet and return only cashtag entities.
@@ -359,6 +434,12 @@ pub fn parse_mentions_only(input: &str) -> Vec<NomEntity<'_>> {
 /// Uses memchr to skip directly to $ characters, avoiding all URL/mention/hashtag parsing.
 pub fn parse_cashtags_only(input: &str) -> Vec<NomEntity<'_>> {
     let mut entities = Vec::with_capacity(4);
+    parse_cashtags_only_with(input, |e| entities.push(e));
+    entities
+}
+
+/// Streaming variant of [`parse_cashtags_only`].
+pub fn parse_cashtags_only_with<'a, F: FnMut(NomEntity<'a>)>(input: &'a str, mut emit: F) {
     let bytes = input.as_bytes();
     let mut pos = 0;
 
@@ -392,7 +473,7 @@ pub fn parse_cashtags_only(input: &str) -> Vec<NomEntity<'_>> {
         // Try to parse a cashtag
         if let Ok((_, matched)) = cashtag::parse_cashtag(remaining) {
             let consumed = matched.len();
-            entities.push(NomEntity::new(
+            emit(NomEntity::new(
                 NomEntityType::Cashtag,
                 matched,
                 pos,
@@ -405,8 +486,6 @@ pub fn parse_cashtags_only(input: &str) -> Vec<NomEntity<'_>> {
         // Failed to parse - skip this $ and continue
         pos += 1;
     }
-
-    entities
 }
 
 /// Parse a tweet and return only hashtag entities.
@@ -414,49 +493,56 @@ pub fn parse_cashtags_only(input: &str) -> Vec<NomEntity<'_>> {
 /// Uses memchr to skip directly to # characters, avoiding all URL/mention/cashtag parsing.
 pub fn parse_hashtags_only(input: &str) -> Vec<NomEntity<'_>> {
     let mut entities = Vec::with_capacity(8);
+    parse_hashtags_only_with(input, |e| entities.push(e));
+    entities
+}
+
+/// Streaming variant of [`parse_hashtags_only`] using single-pass `memchr2`.
+pub fn parse_hashtags_only_with<'a, F: FnMut(NomEntity<'a>)>(input: &'a str, mut emit: F) {
     let bytes = input.as_bytes();
     let mut pos = 0;
 
     while pos < bytes.len() {
-        // Use memchr to find the next # character (SIMD-accelerated)
-        let remaining_bytes = &bytes[pos..];
-
-        // Find ASCII # first
-        let hash_pos = memchr::memchr(b'#', remaining_bytes);
-
-        // Also need to find fullwidth # (U+FF03 = 0xEF 0xBC 0x83 in UTF-8)
-        let fullwidth_pos = find_fullwidth_hash(remaining_bytes);
-
-        // Take the earlier of the two
-        let next_hash = match (hash_pos, fullwidth_pos) {
-            (Some(h), Some(f)) => Some(h.min(f)),
-            (Some(h), None) => Some(h),
-            (None, Some(f)) => Some(f),
-            (None, None) => None,
+        // Single-pass SIMD scan for ASCII '#' or UTF-8 lead byte 0xEF of fullwidth '＃' (EF BC 83)
+        let Some(offset) = memchr::memchr2(b'#', 0xEF, &bytes[pos..]) else {
+            break;
         };
+        pos += offset;
 
-        let hash_offset = match next_hash {
-            Some(offset) => offset,
-            None => break, // No more # in the text
+        let prefix_len = if bytes[pos] == b'#' {
+            1
+        } else if bytes.get(pos + 1..pos + 3) == Some(&[0xBC, 0x83]) {
+            3
+        } else {
+            pos += 1;
+            continue;
         };
-
-        pos += hash_offset;
-        let prefix_len = if bytes[pos] == b'#' { 1 } else { 3 };
 
         // Check predecessor - hashtags shouldn't be preceded by & or letter/mark
         if pos > 0 {
-            let before = &input[..pos];
-            if let Some(prev_char) = last_char(before)
-                && !hashtag::valid_hashtag_predecessor(prev_char)
-            {
-                pos += prefix_len;
-                continue;
-            }
+            let prev_byte = bytes[pos - 1];
+            if prev_byte < 128 {
+                if !matches!(prev_byte, b' ' | b'\t' | b'\n' | b'\r')
+                    && (!hashtag::valid_hashtag_predecessor(prev_byte as char)
+                        || is_inside_url_at(input, pos))
+                {
+                    pos += prefix_len;
+                    continue;
+                }
+            } else {
+                let before = &input[..pos];
+                if let Some(prev_char) = last_char(before)
+                    && !hashtag::valid_hashtag_predecessor(prev_char)
+                {
+                    pos += prefix_len;
+                    continue;
+                }
 
-            // Check if this # is part of a URL (e.g., http://example.com/#hash or example.com/page1#hash)
-            if is_inside_url_at(input, pos) {
-                pos += prefix_len;
-                continue;
+                // Check if this # is part of a URL (e.g., http://example.com/#hash or example.com/page1#hash)
+                if is_inside_url_at(input, pos) {
+                    pos += prefix_len;
+                    continue;
+                }
             }
         }
 
@@ -479,7 +565,7 @@ pub fn parse_hashtags_only(input: &str) -> Vec<NomEntity<'_>> {
         // Try to parse a hashtag
         if let Ok((_, matched)) = hashtag::parse_hashtag(remaining) {
             let consumed = matched.len();
-            entities.push(NomEntity::new(
+            emit(NomEntity::new(
                 NomEntityType::Hashtag,
                 matched,
                 pos,
@@ -492,23 +578,38 @@ pub fn parse_hashtags_only(input: &str) -> Vec<NomEntity<'_>> {
         // Failed to parse - skip this # and continue
         pos += prefix_len;
     }
-
-    entities
 }
 
+/// Lookup table for ASCII characters that cannot precede a URL without protocol (UWP).
+const ASCII_INVALID_UWP_PRED: [bool; 128] = {
+    let mut t = [false; 128];
+    let mut b = 0usize;
+    while b < 128 {
+        let ch = b as u8;
+        if ch.is_ascii_alphanumeric()
+            || ch == b'@'
+            || ch == b'#'
+            || ch == b'$'
+            || ch == b'_'
+            || ch == b'-'
+            || ch == b'.'
+        {
+            t[b] = true;
+        }
+        b += 1;
+    }
+    t
+};
+
 /// Check if a character is an invalid predecessor for a URL without protocol (UWP).
-#[inline]
+#[inline(always)]
 fn is_invalid_uwp_predecessor(c: char) -> bool {
-    c == '@'
-        || c == '#'
-        || c == '$'
-        || c == '\u{ff20}'
-        || c == '\u{ff03}'
-        || c == '_'
-        || c == '-'
-        || c == '.'
-        || c.is_ascii_alphanumeric()
-        || url::is_latin_accent(c)
+    let cp = c as u32;
+    if cp < 128 {
+        ASCII_INVALID_UWP_PRED[cp as usize]
+    } else {
+        c == '\u{ff20}' || c == '\u{ff03}' || url::is_latin_accent(c)
+    }
 }
 
 /// Check if `offset` sits inside a failed protocol URL token (i.e. "://" appears
@@ -607,247 +708,279 @@ fn skip_prefix_protocol_domain(after_prefix: &str) -> usize {
 /// This is optimized for the case where only URLs are needed.
 pub fn parse_urls_only(input: &str, include_without_protocol: bool) -> Vec<NomEntity<'_>> {
     let mut entities = Vec::with_capacity(4);
+    parse_urls_only_with(input, include_without_protocol, |e| entities.push(e));
+    entities
+}
+
+/// Streaming variant of [`parse_urls_only`] that uses SIMD `memchr`/`memchr2` to skip
+/// plain prose without dots or colons, invoking `emit` for each URL found.
+pub fn parse_urls_only_with<'a, F: FnMut(NomEntity<'a>)>(
+    input: &'a str,
+    include_without_protocol: bool,
+    mut emit: F,
+) {
     let bytes = input.as_bytes();
     let mut pos = 0;
-    let mut prev_char: Option<char> = None;
 
     while pos < bytes.len() {
-        let b = bytes[pos];
-
-        if b < 128 {
-            // Skip hashtags, mentions, cashtags, emails, and invalid prefixed URLs
-            // accurately (without letting a sticky flag eat subsequent URLs after punctuation).
-            if b == b'@' {
-                let remaining = &input[pos..];
-                let proto_skip = skip_prefix_protocol_domain(&remaining[1..]);
-                if proto_skip > 0 {
-                    let total = 1 + proto_skip;
-                    prev_char = last_char(&remaining[..total]);
-                    pos += total;
-                    continue;
-                }
-                if let Ok((_, (matched, _))) = mention::parse_any_mention(remaining) {
-                    let consumed = matched.len();
-                    prev_char = last_char(matched);
-                    pos += consumed;
-                    continue;
-                }
-                let skip = skip_email_domain(&remaining[1..]);
-                let total = 1 + skip;
-                prev_char = last_char(&remaining[..total]);
-                pos += total;
-                continue;
-            }
-
-            if b == b'#' {
-                let remaining = &input[pos..];
-                let proto_skip = skip_prefix_protocol_domain(&remaining[1..]);
-                if proto_skip > 0 {
-                    let total = 1 + proto_skip;
-                    prev_char = last_char(&remaining[..total]);
-                    pos += total;
-                    continue;
-                }
-                if prev_char.is_none_or(hashtag::valid_hashtag_predecessor)
-                    && let Ok((_, matched)) = hashtag::parse_hashtag(remaining)
-                {
-                    let consumed = matched.len();
-                    prev_char = last_char(matched);
-                    pos += consumed;
-                    continue;
-                }
-                prev_char = Some('#');
-                pos += 1;
-                continue;
-            }
-
-            if b == b'$' {
-                let remaining = &input[pos..];
-                if prev_char.is_none_or(common::is_space)
-                    && let Ok((_, matched)) = cashtag::parse_cashtag(remaining)
-                {
-                    let consumed = matched.len();
-                    prev_char = last_char(matched);
-                    pos += consumed;
-                    continue;
-                }
-                let skip = skip_invalid_cashtag_url(&remaining[1..]);
-                let total = 1 + skip;
-                prev_char = last_char(&remaining[..total]);
-                pos += total;
-                continue;
-            }
-
-            // Fast skip for whitespace and punctuation that can't start URLs
-            if matches!(
-                b,
-                b' ' | b'\t'
-                    | b'\n'
-                    | b'\r'
-                    | b','
-                    | b'!'
-                    | b'?'
-                    | b'\''
-                    | b'"'
-                    | b'('
-                    | b')'
-                    | b'['
-                    | b']'
-                    | b'{'
-                    | b'}'
-                    | b'<'
-                    | b'>'
-                    | b';'
-                    | b'\\'
-                    | b'|'
-                    | b'`'
-                    | b'~'
-                    | b'+'
-                    | b'*'
-                    | b'^'
-                    | b'.'
-                    | b'-'
-                    | b'_'
-                    | b':'
-                    | b'/'
-                    | b'='
-                    | b'&'
-                    | b'%'
-            ) {
-                prev_char = Some(b as char);
-                pos += 1;
-                continue;
-            }
-
-            let remaining = &input[pos..];
-
-            // Try protocol URL (http:// or https://)
-            if (b == b'h' || b == b'H')
-                && !matches!(prev_char, Some('@' | '#' | '$' | '\u{ff20}' | '\u{ff03}'))
-                && let Ok((_, (matched, host_start, host_end))) = url::parse_url(remaining)
-            {
-                let consumed = matched.len();
-                entities.push(NomEntity::new_url(
-                    NomEntityType::Url,
-                    matched,
-                    pos,
-                    pos + consumed,
-                    pos + host_start,
-                    pos + host_end,
-                ));
-                prev_char = last_char(matched);
-                pos += consumed;
-                continue;
-            }
-
-            // Try URL without protocol if enabled
-            if include_without_protocol
-                && b.is_ascii_alphanumeric()
-                && !prev_char.is_some_and(is_invalid_uwp_predecessor)
-                && !is_after_protocol_in_token(input, pos)
-                && has_dot_before_space(remaining)
-                && let Ok((after, (matched, host_start, host_end))) =
-                    url::parse_url_without_protocol(remaining)
-                && !after.starts_with('@')
-                && !after.starts_with('\u{ff20}')
-                && !looks_like_email_continuation(after)
-            {
-                let consumed = matched.len();
-                entities.push(NomEntity::new_url(
-                    NomEntityType::UrlWithoutProtocol,
-                    matched,
-                    pos,
-                    pos + consumed,
-                    pos + host_start,
-                    pos + host_end,
-                ));
-                prev_char = last_char(matched);
-                pos += consumed;
-                continue;
-            }
-
-            prev_char = Some(b as char);
-            pos += 1;
+        // Jump directly to the next '.' or ':' (or only ':' when protocol is required)
+        let rel = if include_without_protocol {
+            memchr::memchr2(b'.', b':', &bytes[pos..])
         } else {
-            // Non-ASCII character
-            let remaining = &input[pos..];
-            let c = remaining.chars().next().unwrap();
-            let char_len = c.len_utf8();
+            memchr::memchr(b':', &bytes[pos..])
+        };
 
-            if c == '\u{ff20}' {
-                let proto_skip = skip_prefix_protocol_domain(&remaining[char_len..]);
-                if proto_skip > 0 {
-                    let total = char_len + proto_skip;
-                    prev_char = last_char(&remaining[..total]);
-                    pos += total;
-                    continue;
-                }
-                if let Ok((_, (matched, _))) = mention::parse_any_mention(remaining) {
-                    let consumed = matched.len();
-                    prev_char = last_char(matched);
-                    pos += consumed;
-                    continue;
-                }
-                let skip = skip_email_domain(&remaining[char_len..]);
-                let total = char_len + skip;
-                prev_char = last_char(&remaining[..total]);
-                pos += total;
+        let hit = match rel {
+            Some(off) => pos + off,
+            None => break,
+        };
+
+        // Fast-reject non-URL punctuation:
+        // - ':' only matters if followed by "//"
+        // - '.' only matters if surrounded by potential domain characters (alnum or non-ASCII)
+        if bytes[hit] == b':' {
+            if bytes.get(hit + 1..hit + 3) != Some(b"//") {
+                pos = hit + 1;
                 continue;
             }
+        } else {
+            let prev_ok =
+                hit > pos && (bytes[hit - 1].is_ascii_alphanumeric() || bytes[hit - 1] >= 128);
+            let next_ok = bytes
+                .get(hit + 1)
+                .is_some_and(|&nb| nb.is_ascii_alphanumeric() || nb >= 128);
+            if !prev_ok || !next_ok {
+                pos = hit + 1;
+                continue;
+            }
+        }
 
-            if c == '\u{ff03}' {
-                let proto_skip = skip_prefix_protocol_domain(&remaining[char_len..]);
-                if proto_skip > 0 {
-                    let total = char_len + proto_skip;
+        // Scan backwards from `hit` to the start of the current whitespace-delimited token
+        // (never moving before `pos`).
+        let mut token_start = pos;
+        let mut i = hit;
+        while i > pos {
+            i -= 1;
+            let b = bytes[i];
+            if b == b' ' || b == b'\t' || b == b'\n' || b == b'\r' {
+                token_start = i + 1;
+                break;
+            }
+        }
+
+        // Scan this token from `token_start` until ASCII whitespace or EOF.
+        let mut cur = token_start;
+        let mut prev_char = if cur > 0 {
+            last_char(&input[..cur])
+        } else {
+            None
+        };
+
+        while cur < bytes.len() {
+            let b = bytes[cur];
+
+            if b < 128 {
+                if b == b' ' || b == b'\t' || b == b'\n' || b == b'\r' {
+                    cur += 1;
+                    break;
+                }
+
+                if b == b'@' {
+                    let remaining = &input[cur..];
+                    let proto_skip = skip_prefix_protocol_domain(&remaining[1..]);
+                    if proto_skip > 0 {
+                        let total = 1 + proto_skip;
+                        prev_char = last_char(&remaining[..total]);
+                        cur += total;
+                        continue;
+                    }
+                    if let Ok((_, (matched, _))) = mention::parse_any_mention(remaining) {
+                        let consumed = matched.len();
+                        prev_char = last_char(matched);
+                        cur += consumed;
+                        continue;
+                    }
+                    let skip = skip_email_domain(&remaining[1..]);
+                    let total = 1 + skip;
                     prev_char = last_char(&remaining[..total]);
-                    pos += total;
+                    cur += total;
                     continue;
                 }
-                if prev_char.is_none_or(hashtag::valid_hashtag_predecessor)
-                    && let Ok((_, matched)) = hashtag::parse_hashtag(remaining)
+
+                if b == b'#' {
+                    let remaining = &input[cur..];
+                    let proto_skip = skip_prefix_protocol_domain(&remaining[1..]);
+                    if proto_skip > 0 {
+                        let total = 1 + proto_skip;
+                        prev_char = last_char(&remaining[..total]);
+                        cur += total;
+                        continue;
+                    }
+                    if prev_char.is_none_or(hashtag::valid_hashtag_predecessor)
+                        && let Ok((_, matched)) = hashtag::parse_hashtag(remaining)
+                    {
+                        let consumed = matched.len();
+                        prev_char = last_char(matched);
+                        cur += consumed;
+                        continue;
+                    }
+                    prev_char = Some('#');
+                    cur += 1;
+                    continue;
+                }
+
+                if b == b'$' {
+                    let remaining = &input[cur..];
+                    if prev_char.is_none_or(common::is_space)
+                        && let Ok((_, matched)) = cashtag::parse_cashtag(remaining)
+                    {
+                        let consumed = matched.len();
+                        prev_char = last_char(matched);
+                        cur += consumed;
+                        continue;
+                    }
+                    let skip = skip_invalid_cashtag_url(&remaining[1..]);
+                    let total = 1 + skip;
+                    prev_char = last_char(&remaining[..total]);
+                    cur += total;
+                    continue;
+                }
+
+                if !b.is_ascii_alphanumeric() {
+                    prev_char = Some(b as char);
+                    cur += 1;
+                    continue;
+                }
+
+                let remaining = &input[cur..];
+
+                // Try protocol URL (http:// or https://)
+                if (b == b'h' || b == b'H')
+                    && !matches!(prev_char, Some('@' | '#' | '$' | '\u{ff20}' | '\u{ff03}'))
+                    && let Ok((_, (matched, host_start, host_end))) = url::parse_url(remaining)
                 {
                     let consumed = matched.len();
+                    emit(NomEntity::new_url(
+                        NomEntityType::Url,
+                        matched,
+                        cur,
+                        cur + consumed,
+                        cur + host_start,
+                        cur + host_end,
+                    ));
                     prev_char = last_char(matched);
-                    pos += consumed;
+                    cur += consumed;
                     continue;
                 }
+
+                // Try URL without protocol if enabled
+                if include_without_protocol
+                    && !prev_char.is_some_and(is_invalid_uwp_predecessor)
+                    && !is_after_protocol_in_token(input, cur)
+                    && has_dot_before_space(remaining)
+                    && let Ok((after, (matched, host_start, host_end))) =
+                        url::parse_url_without_protocol(remaining)
+                    && !after.starts_with('@')
+                    && !after.starts_with('\u{ff20}')
+                    && !looks_like_email_continuation(after)
+                {
+                    let consumed = matched.len();
+                    emit(NomEntity::new_url(
+                        NomEntityType::UrlWithoutProtocol,
+                        matched,
+                        cur,
+                        cur + consumed,
+                        cur + host_start,
+                        cur + host_end,
+                    ));
+                    prev_char = last_char(matched);
+                    cur += consumed;
+                    continue;
+                }
+
+                prev_char = Some(b as char);
+                cur += 1;
+            } else {
+                // Non-ASCII character
+                let remaining = &input[cur..];
+                let c = remaining.chars().next().unwrap();
+                let char_len = c.len_utf8();
+
+                if c == '\u{ff20}' {
+                    let proto_skip = skip_prefix_protocol_domain(&remaining[char_len..]);
+                    if proto_skip > 0 {
+                        let total = char_len + proto_skip;
+                        prev_char = last_char(&remaining[..total]);
+                        cur += total;
+                        continue;
+                    }
+                    if let Ok((_, (matched, _))) = mention::parse_any_mention(remaining) {
+                        let consumed = matched.len();
+                        prev_char = last_char(matched);
+                        cur += consumed;
+                        continue;
+                    }
+                    let skip = skip_email_domain(&remaining[char_len..]);
+                    let total = char_len + skip;
+                    prev_char = last_char(&remaining[..total]);
+                    cur += total;
+                    continue;
+                }
+
+                if c == '\u{ff03}' {
+                    let proto_skip = skip_prefix_protocol_domain(&remaining[char_len..]);
+                    if proto_skip > 0 {
+                        let total = char_len + proto_skip;
+                        prev_char = last_char(&remaining[..total]);
+                        cur += total;
+                        continue;
+                    }
+                    if prev_char.is_none_or(hashtag::valid_hashtag_predecessor)
+                        && let Ok((_, matched)) = hashtag::parse_hashtag(remaining)
+                    {
+                        let consumed = matched.len();
+                        prev_char = last_char(matched);
+                        cur += consumed;
+                        continue;
+                    }
+                    prev_char = Some(c);
+                    cur += char_len;
+                    continue;
+                }
+
+                // Try non-ASCII Latin-accent UWP start (e.g. "Über.com", "École.fr")
+                if include_without_protocol
+                    && url::is_latin_accent(c)
+                    && !prev_char.is_some_and(is_invalid_uwp_predecessor)
+                    && !is_after_protocol_in_token(input, cur)
+                    && has_dot_before_space(remaining)
+                    && let Ok((after, (matched, host_start, host_end))) =
+                        url::parse_url_without_protocol(remaining)
+                    && !after.starts_with('@')
+                    && !after.starts_with('\u{ff20}')
+                    && !looks_like_email_continuation(after)
+                {
+                    let consumed = matched.len();
+                    emit(NomEntity::new_url(
+                        NomEntityType::UrlWithoutProtocol,
+                        matched,
+                        cur,
+                        cur + consumed,
+                        cur + host_start,
+                        cur + host_end,
+                    ));
+                    prev_char = last_char(matched);
+                    cur += consumed;
+                    continue;
+                }
+
                 prev_char = Some(c);
-                pos += char_len;
-                continue;
+                cur += char_len;
             }
-
-            // Try non-ASCII Latin-accent UWP start (e.g. "Über.com", "École.fr")
-            if include_without_protocol
-                && url::is_latin_accent(c)
-                && !prev_char.is_some_and(is_invalid_uwp_predecessor)
-                && !is_after_protocol_in_token(input, pos)
-                && has_dot_before_space(remaining)
-                && let Ok((after, (matched, host_start, host_end))) =
-                    url::parse_url_without_protocol(remaining)
-                && !after.starts_with('@')
-                && !after.starts_with('\u{ff20}')
-                && !looks_like_email_continuation(after)
-            {
-                let consumed = matched.len();
-                entities.push(NomEntity::new_url(
-                    NomEntityType::UrlWithoutProtocol,
-                    matched,
-                    pos,
-                    pos + consumed,
-                    pos + host_start,
-                    pos + host_end,
-                ));
-                prev_char = last_char(matched);
-                pos += consumed;
-                continue;
-            }
-
-            prev_char = Some(c);
-            pos += char_len;
         }
-    }
 
-    entities
+        pos = cur.max(hit + 1);
+    }
 }
 
 /// Check if byte position `pos` in `input` falls inside a URL starting earlier
@@ -953,44 +1086,6 @@ fn host_has_valid_tld_or_ip(host: &str) -> bool {
     }
 }
 
-/// Find fullwidth # (U+FF03) in a byte slice.
-/// U+FF03 is encoded as 0xEF 0xBC 0x83 in UTF-8.
-#[inline]
-fn find_fullwidth_hash(bytes: &[u8]) -> Option<usize> {
-    let mut i = 0;
-    while i + 2 < bytes.len() {
-        if let Some(offset) = memchr::memchr(0xEF, &bytes[i..]) {
-            let pos = i + offset;
-            if pos + 2 < bytes.len() && bytes[pos + 1] == 0xBC && bytes[pos + 2] == 0x83 {
-                return Some(pos);
-            }
-            i = pos + 1;
-        } else {
-            break;
-        }
-    }
-    None
-}
-
-/// Find fullwidth @ (U+FF20) in a byte slice.
-/// U+FF20 is encoded as 0xEF 0xBC 0xA0 in UTF-8.
-#[inline]
-fn find_fullwidth_at(bytes: &[u8]) -> Option<usize> {
-    let mut i = 0;
-    while i + 2 < bytes.len() {
-        if let Some(offset) = memchr::memchr(0xEF, &bytes[i..]) {
-            let pos = i + offset;
-            if pos + 2 < bytes.len() && bytes[pos + 1] == 0xBC && bytes[pos + 2] == 0xA0 {
-                return Some(pos);
-            }
-            i = pos + 1;
-        } else {
-            break;
-        }
-    }
-    None
-}
-
 /// When we see a $ that doesn't start a valid cashtag, check if what follows
 /// looks like a URL and return how many bytes to skip (not including the $).
 /// This prevents extracting partial URLs from things like "$twitter.com" or "$http://t.co".
@@ -1078,52 +1173,18 @@ fn try_parse_entity<'a>(
     match first_char {
         // @ or fullwidth @
         '@' | '\u{ff20}' => {
-            // Federated mentions follow Mastodon's MENTION_RE rather than the Twitter
-            // mention rules below: any predecessor is fine except a Unicode word
-            // character, '=', or '/', and there is no RT exception. When the text has
-            // federated-mention shape but that lookbehind fails, nothing is extracted
-            // here, as in Mastodon.
-            if first_char == '@'
-                && let Ok((_, matched)) = mention::parse_federated_mention(input)
-            {
-                if prev_char.is_some_and(mention::invalid_federated_predecessor) {
-                    return None;
-                }
-                let consumed = matched.len();
-                let entity = NomEntity::new(
-                    NomEntityType::FederatedMention,
-                    matched,
-                    offset,
-                    offset + consumed,
-                );
-                return Some((entity, consumed));
-            }
-
-            // Check for invalid prefix - mentions shouldn't be preceded by alphanumeric, @, or certain punctuation
-            // EXCEPT for the special "RT" prefix case (legacy retweet syntax)
-            // Also check for = and / which are invalid for federated mentions
-            if let Some(pc) = prev_char {
-                let is_invalid_prefix = match pc {
-                    '_' | '@' | '!' | '#' | '$' | '%' | '&' | '*' | '=' | '/' | '\u{ff20}' => true,
-                    c if c.is_ascii_alphanumeric() => true,
-                    _ => false,
-                };
-
-                if is_invalid_prefix {
-                    // Check for RT prefix exception: "RT@" or "RT:@" preceded by space/SOI
-                    let is_rt_prefix = is_rt_prefix_before(full_input, offset);
-                    if !is_rt_prefix {
-                        return None;
-                    }
-                }
-            }
-
-            // Try federated mention, list, or username (in that order for longest match)
+            // Single-pass parse for federated mention, list, or username
             if let Ok((remaining, (matched, mention_type))) = mention::parse_any_mention(input) {
-                // For federated mentions, we don't check invalid suffix (it's already parsed correctly)
-                // For username/list, check for invalid suffix
                 match mention_type {
                     mention::MentionType::Federated => {
+                        // Federated mentions follow Mastodon's MENTION_RE rather than the Twitter
+                        // mention rules below: any predecessor is fine except a Unicode word
+                        // character, '=', or '/', and there is no RT exception. When the text has
+                        // federated-mention shape but that lookbehind fails, nothing is extracted
+                        // here, as in Mastodon.
+                        if prev_char.is_some_and(mention::invalid_federated_predecessor) {
+                            return None;
+                        }
                         let consumed = matched.len();
                         let entity = NomEntity::new(
                             NomEntityType::FederatedMention,
@@ -1134,7 +1195,17 @@ fn try_parse_entity<'a>(
                         return Some((entity, consumed));
                     }
                     mention::MentionType::List(slug_start) => {
-                        // Check for invalid suffix (@ or latin_accent or :// or -)
+                        if let Some(pc) = prev_char {
+                            let is_invalid_prefix = match pc {
+                                '_' | '@' | '!' | '#' | '$' | '%' | '&' | '*' | '=' | '/'
+                                | '\u{ff20}' => true,
+                                c if c.is_ascii_alphanumeric() => true,
+                                _ => false,
+                            };
+                            if is_invalid_prefix && !is_rt_prefix_before(full_input, offset) {
+                                return None;
+                            }
+                        }
                         if let Some(next_char) = remaining.chars().next()
                             && (next_char == '@'
                                 || next_char == '\u{ff20}'
@@ -1154,7 +1225,17 @@ fn try_parse_entity<'a>(
                         return Some((entity, consumed));
                     }
                     mention::MentionType::Username => {
-                        // Check for invalid suffix (@ or latin_accent or :// or -)
+                        if let Some(pc) = prev_char {
+                            let is_invalid_prefix = match pc {
+                                '_' | '@' | '!' | '#' | '$' | '%' | '&' | '*' | '=' | '/'
+                                | '\u{ff20}' => true,
+                                c if c.is_ascii_alphanumeric() => true,
+                                _ => false,
+                            };
+                            if is_invalid_prefix && !is_rt_prefix_before(full_input, offset) {
+                                return None;
+                            }
+                        }
                         if let Some(next_char) = remaining.chars().next()
                             && (next_char == '@'
                                 || next_char == '\u{ff20}'
