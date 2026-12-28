@@ -1,0 +1,138 @@
+name: Publish
+
+# Publishes the four crates in rust/ to crates.io when a version tag is pushed.
+#
+# RELEASING: merge the version bump to main, then push an annotated tag vX.Y.Z on
+# the merge commit. `verify` runs first; `publish` then waits for approval in the
+# `crates-io` environment. A published version can never be replaced, only yanked.
+#
+# AUTHENTICATION: crates.io trusted publishing. There is no token in this repository.
+# Each of the four crates names this repository, this file (publish.yml) and the
+# `crates-io` environment under Settings > Trusted Publishing on crates.io, so
+# renaming the file or the environment breaks publishing until those are updated.
+#
+# IF A RUN FAILS PARTWAY: re-run the failed job. Crates whose version is already on
+# crates.io are skipped.
+
+on:
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+  # A dry run of the packaging when a PR changes what would be published.
+  # Nothing is uploaded.
+  pull_request:
+    branches: [main]
+    paths:
+      - .github/workflows/publish.yml
+      - rust/Cargo.toml
+      - rust/Cargo.lock
+      - rust/config/Cargo.toml
+      - rust/conformance/Cargo.toml
+      - rust/parser/Cargo.toml
+      - rust/twitter-text/Cargo.toml
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  # Never interrupt a publish.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  # Matches RUST_VERSION in MODULE.bazel.
+  RUST_VERSION: 1.100.1
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          # Full history, to check that the tag is on main.
+          fetch-depth: 0
+
+      # .cargo/config.toml points the linker at Bazel's hermetic clang, which does
+      # not exist here.
+      - name: Remove Bazel cargo config
+        run: rm -f .cargo/config.toml
+
+      - name: Install pinned Rust
+        run: rustup toolchain install "$RUST_VERSION" --profile minimal
+
+      - name: Check the tag against main and the crate versions
+        if: github.event_name == 'push'
+        working-directory: rust
+        run: |
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "::error::$GITHUB_REF_NAME is not on main"
+            exit 1
+          fi
+          cargo +"$RUST_VERSION" metadata --locked --no-deps --format-version 1 > "$RUNNER_TEMP/metadata.json"
+          jq -r '.packages[] | "\(.name) \(.version)"' "$RUNNER_TEMP/metadata.json"
+          if ! jq -e --arg v "${GITHUB_REF_NAME#v}" 'all(.packages[]; .version == $v)' "$RUNNER_TEMP/metadata.json" > /dev/null; then
+            echo "::error::not every crate version matches $GITHUB_REF_NAME"
+            exit 1
+          fi
+
+      - name: Test
+        working-directory: rust
+        run: cargo +"$RUST_VERSION" test --workspace --locked
+
+      - name: Package (dry run)
+        working-directory: rust
+        run: cargo +"$RUST_VERSION" publish --workspace --locked --dry-run
+
+  publish:
+    if: github.event_name == 'push'
+    needs: verify
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment: crates-io
+    permissions:
+      contents: read
+      id-token: write # exchanged for a short-lived crates.io token
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Remove Bazel cargo config
+        run: rm -f .cargo/config.toml
+
+      - name: Install pinned Rust
+        run: rustup toolchain install "$RUST_VERSION" --profile minimal
+
+      - name: Find the crates that still need publishing
+        id: pending
+        working-directory: rust
+        run: |
+          args=()
+          while read -r name version; do
+            # Sparse index path for names of four or more characters.
+            url="https://index.crates.io/${name:0:2}/${name:2:2}/$name"
+            curl -sSf --retry 3 "$url" -o "$RUNNER_TEMP/index"
+            if jq -se --arg v "$version" 'any(.[]; .vers == $v)' "$RUNNER_TEMP/index" > /dev/null; then
+              echo "$name $version is already published"
+            else
+              echo "$name $version will be published"
+              args+=(-p "$name")
+            fi
+          done < <(cargo +"$RUST_VERSION" metadata --locked --no-deps --format-version 1 |
+            jq -r '.packages[] | "\(.name) \(.version)"')
+          echo "args=${args[*]}" >> "$GITHUB_OUTPUT"
+
+      - name: Authenticate with crates.io
+        id: auth
+        if: steps.pending.outputs.args != ''
+        uses: rust-lang/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9 # v1.0.6
+
+      # Cargo publishes in dependency order and waits for each crate to reach the index.
+      - name: Publish
+        if: steps.pending.outputs.args != ''
+        working-directory: rust
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
+          PACKAGES: ${{ steps.pending.outputs.args }}
+        run: |
+          # shellcheck disable=SC2086 # a list of -p flags
+          cargo +"$RUST_VERSION" publish --locked $PACKAGES
