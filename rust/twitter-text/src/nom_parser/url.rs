@@ -490,15 +490,10 @@ fn domain(input: &str) -> IResult<&str, (&str, &str)> {
     }
 }
 
-/// Parse t.co domain specifically using direct byte scanning.
+/// Parse t.co domain specifically using direct byte scanning (case-insensitive).
 fn tco_domain(input: &str) -> IResult<&str, &str> {
     let bytes = input.as_bytes();
-    if bytes.len() >= 4
-        && bytes[0] == b't'
-        && bytes[1] == b'.'
-        && bytes[2] == b'c'
-        && bytes[3] == b'o'
-    {
+    if bytes.len() >= 4 && bytes[..4].eq_ignore_ascii_case(b"t.co") {
         Ok((&input[4..], &input[..4]))
     } else {
         Err(nom::Err::Error(nom::error::Error::new(
@@ -506,6 +501,11 @@ fn tco_domain(input: &str) -> IResult<&str, &str> {
             nom::error::ErrorKind::Tag,
         )))
     }
+}
+
+/// Check if a char is an invalid trailing char after a t.co URL.
+fn is_tco_invalid_after(c: char) -> bool {
+    c.is_ascii_alphanumeric() || is_cyrillic(c) || is_latin_accent(c)
 }
 
 /// Parse a t.co URL using direct byte scanning.
@@ -520,7 +520,7 @@ fn tco_url(input: &str) -> IResult<&str, (&str, usize, usize)> {
 
     // Optional path: / followed by up to 40 alphanumeric chars
     let bytes = remaining.as_bytes();
-    let remaining = if !bytes.is_empty() && bytes[0] == b'/' {
+    let (remaining, had_slug) = if !bytes.is_empty() && bytes[0] == b'/' {
         let mut path_len = 0;
         let after_slash = &bytes[1..];
         for &b in after_slash.iter().take(41) {
@@ -536,21 +536,50 @@ fn tco_url(input: &str) -> IResult<&str, (&str, usize, usize)> {
                 nom::error::ErrorKind::Verify,
             )));
         }
-        &remaining[1 + path_len..]
+        (&remaining[1 + path_len..], path_len > 0)
     } else {
-        remaining
+        // Without a slash, reject domains that merely start with "t.co" (e.g. t.com, t.co.uk, t.co-foo.com)
+        if let Some(next_char) = remaining.chars().next() {
+            if is_tco_invalid_after(next_char) {
+                return Err(nom::Err::Error(nom::error::Error::new(
+                    input,
+                    nom::error::ErrorKind::Verify,
+                )));
+            }
+            if (next_char == '.' || next_char == '-')
+                && remaining[1..].chars().next().is_some_and(is_domain_char)
+            {
+                return Err(nom::Err::Error(nom::error::Error::new(
+                    input,
+                    nom::error::ErrorKind::Verify,
+                )));
+            }
+        }
+        (remaining, false)
     };
 
-    // Optional query and fragment
-    let remaining = if let Ok((after_query, _)) = query(remaining) {
-        if let Ok((after_fragment, _)) = fragment(after_query) {
-            after_fragment
+    // Optional query and fragment (only when a slug was present, matching Pest grammar)
+    let remaining = if had_slug {
+        if let Ok((after_query, _)) = query(remaining) {
+            if let Ok((after_fragment, _)) = fragment(after_query) {
+                after_fragment
+            } else {
+                after_query
+            }
         } else {
-            after_query
+            remaining
         }
     } else {
         remaining
     };
+
+    // Verify not immediately followed by alphanumeric, cyrillic, or latin_accent
+    if remaining.chars().next().is_some_and(is_tco_invalid_after) {
+        return Err(nom::Err::Error(nom::error::Error::new(
+            input,
+            nom::error::ErrorKind::Verify,
+        )));
+    }
 
     let consumed = start.len() - remaining.len();
     Ok((remaining, (&start[..consumed], host_start, host_end)))
@@ -674,7 +703,7 @@ fn looks_like_ipv4(input: &str) -> bool {
     if bytes.is_empty() || !bytes[0].is_ascii_digit() {
         return false;
     }
-    // Check for pattern: digit(s).digit(s).digit(s).digit(s)
+    // Check for pattern: digit(s).digit(s).digit(s).digit(s) not continued by domain chars
     let mut dots = 0;
     let mut i = 0;
     while i < bytes.len() {
@@ -685,6 +714,11 @@ fn looks_like_ipv4(input: &str) -> bool {
             dots += 1;
             i += 1;
         } else {
+            // If immediately followed by domain label characters (e.g. "1.2.3.4a.com"),
+            // this is a domain name, not an IPv4 address.
+            if b.is_ascii_alphabetic() || b == b'-' || b == b'_' || b >= 128 {
+                return false;
+            }
             break;
         }
     }
@@ -694,14 +728,6 @@ fn looks_like_ipv4(input: &str) -> bool {
 
 /// Parse host (domain or IP).
 fn host(input: &str) -> IResult<&str, &str> {
-    // Check for t.co first and reject it (handled by tco_url)
-    if input.starts_with("t.co") {
-        return Err(nom::Err::Error(nom::error::Error::new(
-            input,
-            nom::error::ErrorKind::Verify,
-        )));
-    }
-
     // Try IPv6 first
     if let Ok(result) = ip_literal(input) {
         return Ok(result);
@@ -713,8 +739,15 @@ fn host(input: &str) -> IResult<&str, &str> {
         return ipv4_address(input);
     }
 
-    // Otherwise, parse as domain
-    domain(input).map(|(r, (d, _))| (r, d))
+    // Otherwise, parse as domain, rejecting exact host "t.co" (handled exclusively by tco_url)
+    let (remaining, (d, _)) = domain(input)?;
+    if d.eq_ignore_ascii_case("t.co") {
+        return Err(nom::Err::Error(nom::error::Error::new(
+            input,
+            nom::error::ErrorKind::Verify,
+        )));
+    }
+    Ok((remaining, d))
 }
 
 /// Parse IPv4 address using direct byte scanning.
@@ -785,11 +818,11 @@ fn ip_literal(input: &str) -> IResult<&str, &str> {
     while pos < bytes.len() {
         let b = bytes[pos];
         if b == b']' {
-            if pos == 1 {
-                // Empty brackets
+            if pos == 1 || input[1..pos].parse::<std::net::Ipv6Addr>().is_err() {
+                // Empty brackets or invalid IPv6 literal
                 return Err(nom::Err::Error(nom::error::Error::new(
                     input,
-                    nom::error::ErrorKind::Satisfy,
+                    nom::error::ErrorKind::Verify,
                 )));
             }
             return Ok((&input[pos + 1..], &input[..pos + 1]));
@@ -1056,39 +1089,39 @@ fn is_query_punctuation(c: char) -> bool {
     "!?*'();:$%[].~|@,".contains(c)
 }
 
-/// Check if a byte is valid in a fragment.
+/// Check if a byte is a valid fragment ending character (matching Pest's fragment_end).
 #[inline(always)]
-fn is_fragment_byte(b: u8) -> bool {
-    b.is_ascii_alphanumeric()
-        || matches!(
-            b,
-            b'-' | b'_'
-                | b'&'
-                | b'='
-                | b'/'
-                | b'+'
-                | b'#'
-                | b'!'
-                | b'?'
-                | b'*'
-                | b'\''
-                | b'('
-                | b')'
-                | b';'
-                | b':'
-                | b'$'
-                | b'%'
-                | b'['
-                | b']'
-                | b'.'
-                | b'~'
-                | b'|'
-                | b'@'
-                | b','
-        )
+fn is_fragment_end_byte(b: u8) -> bool {
+    b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'&' | b'=' | b'/' | b'+' | b'#')
+}
+
+/// Check if a byte is fragment punctuation (valid only if followed by a fragment_end byte).
+#[inline(always)]
+fn is_fragment_punctuation_byte(b: u8) -> bool {
+    matches!(
+        b,
+        b'!' | b'?'
+            | b'*'
+            | b'\''
+            | b'('
+            | b')'
+            | b';'
+            | b':'
+            | b'$'
+            | b'%'
+            | b'['
+            | b']'
+            | b'.'
+            | b'~'
+            | b'|'
+            | b'@'
+            | b','
+    )
 }
 
 /// Parse fragment using direct byte scanning.
+/// Grammar: fragment = _{ "#" ~ fragment_char* }
+/// where fragment_char = _{ fragment_end | query_punctuation_char+ ~ &fragment_end }
 fn fragment(input: &str) -> IResult<&str, &str> {
     let bytes = input.as_bytes();
 
@@ -1100,13 +1133,22 @@ fn fragment(input: &str) -> IResult<&str, &str> {
         )));
     }
 
-    // Consume valid fragment characters
+    // Consume valid fragment characters, trimming trailing punctuation
     let mut pos = 1;
-    while pos < bytes.len() && is_fragment_byte(bytes[pos]) {
-        pos += 1;
+    let mut last_valid_end = 1;
+    while pos < bytes.len() {
+        let b = bytes[pos];
+        if is_fragment_end_byte(b) {
+            pos += 1;
+            last_valid_end = pos;
+        } else if is_fragment_punctuation_byte(b) {
+            pos += 1;
+        } else {
+            break;
+        }
     }
 
-    Ok((&input[pos..], &input[..pos]))
+    Ok((&input[last_valid_end..], &input[..last_valid_end]))
 }
 
 /// Check if a character can be part of a Unicode TLD.
@@ -1193,32 +1235,39 @@ fn uwp_domain_and_tld(input: &str) -> IResult<&str, (&str, &str)> {
             Ok((after_segment, _)) => {
                 // Check for a dot
                 if after_segment.as_bytes().first() == Some(&b'.') {
-                    remaining = &after_segment[1..];
-                } else {
-                    // No more dots - this segment is the TLD
-                    // Check for invalid TLD suffix (alphanumeric or @)
-                    if let Some(next_char) = after_segment.chars().next()
-                        && is_invalid_tld_suffix(next_char)
+                    let after_dot = &after_segment[1..];
+                    // Peek ahead: if there is a valid segment after the dot, continue;
+                    // otherwise this dot is trailing punctuation (e.g. "Visit example.com.")
+                    if uwp_domain_segment(after_dot).is_ok()
+                        || unicode_tld_segment(after_dot).is_ok()
                     {
-                        return Err(nom::Err::Error(nom::error::Error::new(
-                            input,
-                            nom::error::ErrorKind::Verify,
-                        )));
+                        remaining = after_dot;
+                        continue;
                     }
+                }
+                // No more domain dots - this segment is the TLD
+                // Check for invalid TLD suffix (alphanumeric, @, or hyphen)
+                if let Some(next_char) = after_segment.chars().next()
+                    && is_invalid_tld_suffix(next_char)
+                {
+                    return Err(nom::Err::Error(nom::error::Error::new(
+                        input,
+                        nom::error::ErrorKind::Verify,
+                    )));
+                }
 
-                    let consumed = start.len() - after_segment.len();
-                    let domain_str = &start[..consumed];
+                let consumed = start.len() - after_segment.len();
+                let domain_str = &start[..consumed];
 
-                    // Find the TLD (everything after the last dot)
-                    if let Some(dot_idx) = domain_str.rfind('.') {
-                        let tld_str = &domain_str[dot_idx + 1..];
-                        return Ok((after_segment, (domain_str, tld_str)));
-                    } else {
-                        return Err(nom::Err::Error(nom::error::Error::new(
-                            input,
-                            nom::error::ErrorKind::Verify,
-                        )));
-                    }
+                // Find the TLD (everything after the last dot)
+                if let Some(dot_idx) = domain_str.rfind('.') {
+                    let tld_str = &domain_str[dot_idx + 1..];
+                    return Ok((after_segment, (domain_str, tld_str)));
+                } else {
+                    return Err(nom::Err::Error(nom::error::Error::new(
+                        input,
+                        nom::error::ErrorKind::Verify,
+                    )));
                 }
             }
             Err(_) => {

@@ -55,7 +55,7 @@ hashtag_special = _{
 hashtag_text = _{ !("\u{fe0f}" | "\u{20e3}") ~ (hashtag_special*  ~ hashtag_letter_or_mark+ ~ hashtag_special*)+ }
 hashtag = { hashtag_prefix ~ hashtag_text }
 invalid_hashtag_start = _{
-    (("&" | hashtag_letter_or_mark) ~ hashtag_prefix ~ &hashtag_text) |
+    (("&" | hashtag_letter_or_mark | hashtag_special) ~ hashtag_prefix ~ &hashtag_text) |
     hashtag_prefix ~ protocol ~ subdomain_char*
 }
 // A federated mention directly after a hashtag fails Mastodon's lookbehind; consume it silently.
@@ -151,9 +151,9 @@ url_has_dot = _{ (!space ~ !"." ~ ANY)* ~ "." }
 url = { tco_url | normal_url }
 tco_url = _{
     (protocol ~ tco_domain ~ "/" ~ alphanumeric{1,40} ~ (query ~ fragment?)? ~ !(alphanumeric | cyrillic_char | latin_accent)) |
-     protocol ~ tco_domain ~ "/"? ~ !(alphanumeric | cyrillic_char | latin_accent)
+     protocol ~ tco_domain ~ "/"? ~ !(alphanumeric | cyrillic_char | latin_accent | ("." ~ domain_char) | ("-" ~ domain_char))
 }
-tco_domain =  { "t.co" }
+tco_domain =  { ^"t.co" }
 normal_url = _{ protocol ~ userinfo? ~ host ~ port? ~ path? ~ query? ~ fragment? }
 
 //
@@ -172,7 +172,7 @@ userinfo = _{ (unreserved | pct_encoded | sub_delims | ":")* ~ "@" }
 //
 // DOMAINS
 //
-host = { !"t.co" ~ domain | ipv4_address | ip_literal }
+host = { !(^"t.co" ~ !("." ~ domain_char | domain_char | ("-" ~ domain_char) | ("_" ~ domain_char))) ~ domain | ipv4_address | ip_literal }
 
 //
 // TLD
@@ -323,23 +323,25 @@ non_punctuation = _{ !(punctuation_char | space | PUNCTUATION) ~ text }
 // Permissive emoji rule for ExternalValidator::External mode.
 // Matches potential emoji sequences broadly, then validated externally via emojis crate.
 // This is more efficient than the full emoji grammar with all its alternations.
+regional_indicator = _{ '\u{1f1e6}'..'\u{1f1ff}' }
+
 emoji = {
-    emoji_start ~ emoji_continuation*
+    (regional_indicator ~ regional_indicator) |
+    (("#" | "*" | '0'..'9') ~ "\u{fe0f}"? ~ "\u{20e3}") |
+    (emoji_start ~ emoji_continuation*)
 }
 
-// Characters that can start an emoji sequence
+// Characters that can start an emoji sequence (excluding flags and keycaps, handled above)
 emoji_start = _{
-    // Emoticons, Dingbats, Symbols
-    '\u{00a9}'..'\u{00ae}' |  // © ®
-    '\u{203c}'..'\u{3299}' |  // Various symbols
-    '\u{1f000}'..'\u{1faff}' | // Main emoji blocks
-    // Regional indicators for flags
-    '\u{1f1e0}'..'\u{1f1ff}' |
-    // Keycap base characters
-    "#" | "*" | '0'..'9'
+    // Copyright and Registered
+    "\u{00a9}" | "\u{00ae}" |
+    // Various symbols (203C-2BFF) and CJK emoji symbols (avoiding Hiragana/Katakana/CJK punctuation)
+    '\u{203c}'..'\u{2bff}' | "\u{3030}" | "\u{303d}" | "\u{3297}" | "\u{3299}" |
+    // Main emoji blocks (excluding regional indicators 1F1E6-1F1FF, handled as pairs above)
+    '\u{1f000}'..'\u{1f1e5}' | '\u{1f200}'..'\u{1faff}'
 }
 
-// Characters that can continue an emoji sequence (ZWJ, skin tones, variation selectors, etc.)
+// Characters that can continue an emoji sequence (ZWJ, skin tones, variation selectors, tag chars)
 emoji_continuation = _{
     // Zero-width joiner followed by more emoji
     ("\u{200d}" ~ emoji_start) |
@@ -347,10 +349,6 @@ emoji_continuation = _{
     '\u{1f3fb}'..'\u{1f3ff}' |
     // Variation selectors
     "\u{fe0e}" | "\u{fe0f}" |
-    // Keycap combining mark
-    "\u{20e3}" |
-    // Regional indicators (for multi-flag sequences)
-    '\u{1f1e0}'..'\u{1f1ff}' |
     // Tag characters (for subdivision flags like 🏴󠁧󠁢󠁥󠁮󠁧󠁿)
     '\u{e0000}'..'\u{e007f}'
 }
@@ -621,6 +619,7 @@ flags_and_regular_emoji = _{
 valid_username = { SOI ~ username ~ EOI }
 valid_list = { SOI ~ list ~ EOI }
 valid_url = { SOI ~ url ~ EOI }
+valid_url_without_protocol = { SOI ~ url_without_protocol ~ EOI }
 
 //
 // This permissive rule is hand-written and does not change when TLDs change.

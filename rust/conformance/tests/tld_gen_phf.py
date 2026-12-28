@@ -100,7 +100,7 @@ const MAX_TLD_LEN: usize = 64;
 #[inline]
 pub fn is_valid_tld_case_insensitive(tld: &str) -> bool {
     // Fast path: if already lowercase ASCII, check directly
-    if tld.bytes().all(|b| !b.is_ascii_uppercase()) {
+    if tld.bytes().all(|b| b < 128 && !b.is_ascii_uppercase()) {
         return TLDS.contains(tld);
     }
 

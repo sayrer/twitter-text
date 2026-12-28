@@ -55,7 +55,7 @@ hashtag_special = _{
 hashtag_text = _{ !("\u{fe0f}" | "\u{20e3}") ~ (hashtag_special*  ~ hashtag_letter_or_mark+ ~ hashtag_special*)+ }
 hashtag = { hashtag_prefix ~ hashtag_text }
 invalid_hashtag_start = _{
-    (("&" | hashtag_letter_or_mark) ~ hashtag_prefix ~ &hashtag_text) |
+    (("&" | hashtag_letter_or_mark | hashtag_special) ~ hashtag_prefix ~ &hashtag_text) |
     hashtag_prefix ~ protocol ~ subdomain_char*
 }
 // A federated mention directly after a hashtag fails Mastodon's lookbehind; consume it silently.
@@ -158,9 +158,9 @@ url_has_dot = _{ (!space ~ !"." ~ ANY)* ~ "." }
 url = { tco_url | normal_url }
 tco_url = _{
     (protocol ~ tco_domain ~ "/" ~ alphanumeric{1,40} ~ (query ~ fragment?)? ~ !(alphanumeric | cyrillic_char | latin_accent)) |
-     protocol ~ tco_domain ~ "/"? ~ !(alphanumeric | cyrillic_char | latin_accent)
+     protocol ~ tco_domain ~ "/"? ~ !(alphanumeric | cyrillic_char | latin_accent | ("." ~ domain_char) | ("-" ~ domain_char))
 }
-tco_domain =  { "t.co" }
+tco_domain =  { ^"t.co" }
 normal_url = _{ protocol ~ userinfo? ~ host ~ port? ~ path? ~ query? ~ fragment? }
 
 //
@@ -179,7 +179,7 @@ userinfo = _{ (unreserved | pct_encoded | sub_delims | ":")* ~ "@" }
 //
 // DOMAINS
 //
-host = { !"t.co" ~ domain | ipv4_address | ip_literal }
+host = { !(^"t.co" ~ !("." ~ domain_char | domain_char | ("-" ~ domain_char) | ("_" ~ domain_char))) ~ domain | ipv4_address | ip_literal }
 
 //
 // TLD
@@ -608,6 +608,7 @@ flags_and_regular_emoji = _{
 valid_username = { SOI ~ username ~ EOI }
 valid_list = { SOI ~ list ~ EOI }
 valid_url = { SOI ~ url ~ EOI }
+valid_url_without_protocol = { SOI ~ url_without_protocol ~ EOI }
 
 //
 // The tld_list rule below is regenerated from tld_lib.yml by ./update_tlds.sh

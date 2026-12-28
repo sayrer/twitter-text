@@ -359,18 +359,12 @@ impl<'a> Autolinker<'a> {
             // so we don't do anything special to render the elided parts.
             // For a pic.twitter.com URL, the only elided part will be the "https://", so this is fine.
             let display_url_sans_ellipses = entity.get_display_url().replace("…", "");
-            let index = entity.get_expanded_url().find(&display_url_sans_ellipses);
+            let expanded_url = entity.get_expanded_url();
+            let index = expanded_url.find(&display_url_sans_ellipses);
             if let Some(display_url_index_in_expanded_url) = index {
-                let before_display_url = entity
-                    .get_expanded_url()
-                    .chars()
-                    .take(display_url_index_in_expanded_url)
-                    .collect::<String>();
-                let after_display_url = entity
-                    .get_expanded_url()
-                    .chars()
-                    .skip(display_url_index_in_expanded_url + display_url_sans_ellipses.len())
-                    .collect::<String>();
+                let before_display_url = &expanded_url[..display_url_index_in_expanded_url];
+                let after_display_url = &expanded_url
+                    [display_url_index_in_expanded_url + display_url_sans_ellipses.len()..];
                 let preceding_ellipsis = if entity.get_display_url().starts_with("…") {
                     "…"
                 } else {
@@ -388,13 +382,13 @@ impl<'a> Autolinker<'a> {
                 sb += &invisible_span;
                 sb += "&nbsp;</span></span>";
                 sb += &invisible_span;
-                sb += &escape_html(&before_display_url);
+                sb += &escape_html(before_display_url);
                 sb += "</span>";
                 sb += "<span class='js-display-url'>";
                 sb += &escape_html(&display_url_sans_ellipses);
                 sb += "</span>";
                 sb += &invisible_span;
-                sb += &escape_html(&after_display_url);
+                sb += &escape_html(after_display_url);
                 sb += "</span>";
                 sb += "<span class='tco-ellipsis'>";
                 sb += &invisible_span;
@@ -404,7 +398,7 @@ impl<'a> Autolinker<'a> {
 
                 link_text = Cow::Owned(sb);
             } else {
-                link_text = Cow::Owned(String::from(entity.get_display_url()));
+                link_text = escape_html(entity.get_display_url());
             }
         }
 
